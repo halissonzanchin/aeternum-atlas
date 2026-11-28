@@ -331,7 +331,7 @@
   font-weight: 700;
 }
 
-@media (max-width: 1368px) {
+@media (max-width: 1368px) and (orientation: portrait) {
   .aa-sketchfab-stage {
     min-height: 500px;
   }
@@ -341,7 +341,7 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px) and (orientation: portrait) {
   .aa-viewer-header {
     align-items: flex-start;
     flex-direction: column;
@@ -360,6 +360,57 @@
   .analytics-card__grid,
   .aa-usage-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: landscape), (min-width: 900px) and (max-height: 850px) {
+  .aa-viewer-shell {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .aa-viewer-header {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 18px;
+  }
+
+  .aa-viewer-kicker {
+    margin-bottom: 2px;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+  }
+
+  .aa-viewer-header h2 {
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
+    line-height: 1.2;
+  }
+
+  .aa-viewer-status {
+    padding: 5px 12px;
+    font-size: 0.72rem;
+  }
+
+  .aa-sketchfab-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    touch-action: none;
+    overscroll-behavior: contain;
+  }
+
+  .aa-sketchfab-iframe {
+    touch-action: none;
+    overscroll-behavior: contain;
+  }
+
+  .viewer-canvas-panel.is-sketchfab-mode .viewer-canvas--sketchfab {
+    min-height: 0;
+    flex: 1 1 0;
+    height: 100%;
   }
 }
 

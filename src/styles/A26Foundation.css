@@ -1942,15 +1942,37 @@ textarea.a26-field__control {
   backdrop-filter: blur(22px) saturate(140%);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1100px) and (orientation: portrait) {
   .atlas-crystal-viewer .viewer-canvas-panel.is-sketchfab-mode {
     padding: 10px;
     border-radius: 26px;
   }
 
   .atlas-crystal-viewer .viewer-canvas-panel.is-sketchfab-mode .viewer-canvas--sketchfab {
-    min-height: 560px;
+    min-height: 520px;
     border-radius: 20px;
+  }
+}
+
+@media (orientation: landscape), (min-width: 900px) and (max-height: 850px) {
+  .atlas-crystal-viewer .viewer-canvas-panel.is-sketchfab-mode {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    padding: 8px 10px;
+    border-radius: 20px;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .atlas-crystal-viewer .viewer-canvas-panel.is-sketchfab-mode .viewer-canvas--sketchfab {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: contain;
   }
 }
 
