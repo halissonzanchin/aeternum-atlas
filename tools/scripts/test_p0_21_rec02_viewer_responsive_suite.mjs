@@ -2,11 +2,10 @@ import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { spawn } from "node:child_process";
 
 const ARTIFACT_DIR = "C:/Users/halis/.gemini/antigravity/brain/b63445c2-37f0-46a4-8ca8-5556eb65a8a3";
 const LOCAL_PORT = 5173;
-const BASE_URL = `http://localhost:${LOCAL_PORT}`;
+const BASE_URL = `http://127.0.0.1:${LOCAL_PORT}`;
 
 function findBrowser() {
   const isWin = process.platform === "win32";
@@ -24,7 +23,7 @@ function findBrowser() {
 
 function isPortListening(port) {
   return new Promise((resolve) => {
-    const req = http.get(`http://localhost:${port}/`, (res) => {
+    const req = http.get(`http://127.0.0.1:${port}/`, (res) => {
       res.resume();
       resolve(true);
     });
@@ -45,7 +44,7 @@ const FIXTURE_INSTITUTION_ID = "11111111-1111-1111-1111-111111111111";
 
 const FIXTURE_USER = {
   id: FIXTURE_USER_ID,
-  email: "atlas-e2e-ai-tutor@aeternumatlas.com",
+  email: "atlas-e2e-ai-tutor@aeternum-atlas.com",
   role: "student",
   status: "active",
   name: "Estudante Aeternum Oficial",
@@ -60,6 +59,7 @@ const FIXTURE_CARDIAC_MODEL = {
   institution_id: FIXTURE_INSTITUTION_ID,
   title: "Coração Edição II — Morgue",
   slug: "coracao-humano-superficial",
+  sketchfab_uid: "d527b406b0dc430e888d0d016c02528a",
   sketchfab_url: "https://sketchfab.com/3d-models/coracao-edicao-ii-morgue-d527b406b0dc430e888d0d016c02528a",
   embed_url: "https://sketchfab.com/models/d527b406b0dc430e888d0d016c02528a/embed",
   status: "active",
@@ -72,11 +72,23 @@ const FIXTURE_CARDIAC_MODEL = {
   ]
 };
 
+const FIXTURE_CRANIAL_MODEL = {
+  id: "corte-sagital-cranio-humano-superficial",
+  institution_id: FIXTURE_INSTITUTION_ID,
+  title: "Corte Sagital do Crânio Humano — Modelo Superficial 3D",
+  slug: "corte-sagital-cranio-humano-superficial",
+  sketchfab_uid: "0145e302fd94453c8f7fb2817e45060e",
+  sketchfab_url: "https://sketchfab.com/models/0145e302fd94453c8f7fb2817e45060e",
+  embed_url: "https://sketchfab.com/models/0145e302fd94453c8f7fb2817e45060e/embed",
+  status: "active"
+};
+
 const RESOLUTIONS = [
   { name: "360x800_mobile_portrait", width: 360, height: 800, isLandscape: false, isMobile: true, ua: MOBILE_UA },
   { name: "390x844_mobile_portrait", width: 390, height: 844, isLandscape: false, isMobile: true, ua: MOBILE_UA },
   { name: "768x1024_tablet_portrait", width: 768, height: 1024, isLandscape: false, isMobile: true, ua: ANDROID_TABLET_UA },
   { name: "1024x768_tablet_landscape", width: 1024, height: 768, isLandscape: true, isMobile: true, ua: ANDROID_TABLET_UA, isIncidentTarget: true },
+  { name: "1024x600_tablet_landscape_browser_bars", width: 1024, height: 600, isLandscape: true, isMobile: true, ua: ANDROID_TABLET_UA, isReducedViewport: true },
   { name: "1280x800_tablet_landscape", width: 1280, height: 800, isLandscape: true, isMobile: true, ua: ANDROID_TABLET_UA },
   { name: "1366x768_laptop", width: 1366, height: 768, isLandscape: true, isMobile: false, ua: DESKTOP_UA },
   { name: "1440x900_desktop", width: 1440, height: 900, isLandscape: true, isMobile: false, ua: DESKTOP_UA },
@@ -86,7 +98,7 @@ const RESOLUTIONS = [
 
 async function runResponsiveSuite() {
   console.log("================================================================================");
-  console.log("P0.21-E6.2-REC.02 — 3D VIEWER RESPONSIVE RECOVERY & HOMOLOGATION SUITE");
+  console.log("P0.21-E6.2-REC.02-G5 — ACADEMIC VIEWER NAVIGATION RECOVERY & NATIVE CARDIAC ASSET");
   console.log("================================================================================");
 
   const listening = await isPortListening(LOCAL_PORT);
@@ -139,7 +151,7 @@ async function runResponsiveSuite() {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         body: JSON.stringify({
-          access_token: "mock-jwt.eyJzdWIiOiI4MjViMjQ5Ni1lY2VjLTRiNjctODM0My1mOGFhMzU3OGMyMjQiLCJlbWFpbCI6ImF0bGFzLWUyZS1haS10dXRvckBhZXRlcm51bWF0bGFzLmNvbSIsInJvbGUiOiJhdXRoZW50aWNhdGVkIiwic2Vzc2lvbl9pZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSJ9.sig",
+          access_token: "mock-jwt.eyJzdWIiOiI4MjViMjQ5Ni1lY2VjLTRiNjctODM0My1mOGFhMzU3OGMyMjQiLCJlbWFpbCI6ImF0bGFzLWUyZS1haS10dXRvckBhZXRlcm51bS1hdGxhcy5jb20iLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsInNlc3Npb25faWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDEifQ.sig",
           token_type: "bearer",
           expires_in: 3600,
           refresh_token: "mock-refresh",
@@ -168,39 +180,14 @@ async function runResponsiveSuite() {
       return;
     }
 
-    if (url.includes("/rest/v1/atlas_models")) {
-      const isSingle = (req.headers()["accept"] || "").includes("vnd.pgrst.object+json");
-      if (isSingle) {
-        req.respond({
-          status: 406,
-          headers: { ...corsHeaders, "Content-Type": "application/vnd.pgrst.object+json" },
-          body: JSON.stringify({ code: "PGRST116", details: "The result contains 0 rows", hint: null, message: "No rows" })
-        });
-      } else {
-        req.respond({
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          body: JSON.stringify([])
-        });
-      }
-      return;
-    }
-
     if (url.includes("/rest/v1/models_3d")) {
       const isSingle = (req.headers()["accept"] || "").includes("vnd.pgrst.object+json");
+      const isCranial = url.includes("cranio");
+      const modelPayload = isCranial ? FIXTURE_CRANIAL_MODEL : FIXTURE_CARDIAC_MODEL;
       req.respond({
         status: 200,
         headers: { ...corsHeaders, "Content-Type": isSingle ? "application/vnd.pgrst.object+json" : "application/json" },
-        body: JSON.stringify(isSingle ? FIXTURE_CARDIAC_MODEL : [FIXTURE_CARDIAC_MODEL])
-      });
-      return;
-    }
-
-    if (url.includes("/rest/v1/model_annotations")) {
-      req.respond({
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        body: JSON.stringify([])
+        body: JSON.stringify(isSingle ? modelPayload : [modelPayload])
       });
       return;
     }
@@ -214,6 +201,38 @@ async function runResponsiveSuite() {
       return;
     }
 
+    if (url.includes("sketchfab-viewer-1.12.1.js")) {
+      req.respond({
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/javascript"
+        },
+        body: `
+          window.Sketchfab = function(version, iframe) {
+            this.init = function(uid, options) {
+              if (iframe) {
+                iframe.src = "https://sketchfab.com/models/" + uid + "/embed?autostart=1";
+              }
+              setTimeout(function() {
+                if (options && options.success) {
+                  options.success({
+                    addEventListener: function(event, cb) {
+                      if (event === "viewerready") setTimeout(cb, 50);
+                    },
+                    start: function() {},
+                    stop: function() {},
+                    getAnnotationList: function(cb) { cb([]); }
+                  });
+                }
+              }, 50);
+            };
+          };
+        `
+      });
+      return;
+    }
+
     // Default mock response
     req.respond({
       status: 200,
@@ -222,7 +241,7 @@ async function runResponsiveSuite() {
     });
   });
 
-  // Autenticar uma vez via login
+  // Autenticação mock
   console.log("\n[Auth] Efetuando login sintético determinístico...");
   await page.setViewport({ width: 1024, height: 768, isLandscape: true });
   await page.goto(`${BASE_URL}/login?redirect=%2Fviewer%2Fcoracao-humano-superficial`, { waitUntil: "domcontentloaded" });
@@ -254,9 +273,21 @@ async function runResponsiveSuite() {
       deviceScaleFactor: 2
     });
 
-    await new Promise(r => setTimeout(r, 1200));
+    // Reset scroll to top
+    await page.evaluate(() => {
+      const shell = document.querySelector(".viewer-shell");
+      if (shell) shell.scrollTop = 0;
+      window.scrollTo(0, 0);
+    });
 
-    const metrics = await page.evaluate((resInfo) => {
+    await new Promise(r => setTimeout(r, 1000));
+
+    // Captura inicial no topo
+    const topShotPath = path.join(ARTIFACT_DIR, `rec02_g5_viewer_${res.name}_top.png`);
+    await page.screenshot({ path: topShotPath, fullPage: false });
+
+    // Métricas na posição inicial (topo)
+    const topMetrics = await page.evaluate(() => {
       const getBox = (selector) => {
         const el = document.querySelector(selector);
         if (!el) return null;
@@ -269,84 +300,213 @@ async function runResponsiveSuite() {
           bottom: Math.round(r.bottom),
           left: Math.round(r.left),
           right: Math.round(r.right),
-          overflow: style.overflow,
+          position: style.position,
           overflowY: style.overflowY,
-          minHeight: style.minHeight,
           touchAction: style.touchAction
         };
       };
 
-      const docHeight = document.documentElement.scrollHeight;
-      const docClientHeight = document.documentElement.clientHeight;
-      const bodyScrollHeight = document.body.scrollHeight;
-      const isPageScrollable = (docHeight > docClientHeight + 2) || (bodyScrollHeight > window.innerHeight + 2);
+      const shellEl = document.querySelector(".viewer-shell");
+      const shellScrollHeight = shellEl ? shellEl.scrollHeight : document.documentElement.scrollHeight;
+      const shellClientHeight = shellEl ? shellEl.clientHeight : document.documentElement.clientHeight;
+      const canScrollVertically = shellScrollHeight > shellClientHeight + 10;
 
-      const shell = getBox(".viewer-shell");
+      const iframeEl = document.querySelector(".aa-sketchfab-iframe") || document.querySelector("iframe");
+      const iframeSrc = iframeEl ? (iframeEl.getAttribute("src") || iframeEl.src || "") : "";
+
       const topbar = getBox(".viewer-topbar");
-      const stage = getBox(".viewer-stage");
-      const canvasPanel = getBox(".viewer-canvas-panel.is-sketchfab-mode");
       const canvas = getBox(".viewer-canvas--sketchfab");
-      const iframe = getBox(".aa-sketchfab-iframe");
-      const header = getBox(".aa-viewer-header");
       const actions = getBox(".viewer-control-strip.viewer-model-actions");
       const marinaOrb = getBox(".atlas-viewer-ai-orb-control");
 
-      // Verificação de contenção no viewport
-      const isWithinViewport = (box) => box ? (box.bottom <= window.innerHeight + 2 && box.top >= 0) : false;
-      const isFullViewportLocked = resInfo.isLandscape ? !isPageScrollable : true;
-
       return {
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        isPageScrollable,
-        isFullViewportLocked,
-        shell,
         topbar,
-        stage,
-        canvasPanel,
         canvas,
-        iframe,
-        header,
         actions,
         marinaOrb,
-        canvasHeight: canvas ? canvas.height : 0,
-        actionsVisibleInViewport: isWithinViewport(actions),
-        iframeFillsCanvas: (iframe && canvas) ? (iframe.width >= canvas.width - 4 && iframe.height >= canvas.height - 4) : false
+        shellScrollHeight,
+        shellClientHeight,
+        canScrollVertically,
+        iframeSrc,
+        hasMorgueUid: iframeSrc.includes("d527b406b0dc430e888d0d016c02528a"),
+        canvasTouchAction: canvas ? canvas.touchAction : ""
       };
-    }, res);
+    });
 
-    const shotPath = path.join(ARTIFACT_DIR, `rec02_viewer_${res.name}.png`);
-    await page.screenshot({ path: shotPath, fullPage: false });
+    // Executa rolagem intencional até a base (para revelar todos os controles e informações)
+    await page.evaluate(() => {
+      const shell = document.querySelector(".viewer-shell");
+      if (shell) {
+        shell.scrollTop = shell.scrollHeight;
+      }
+      window.scrollTo(0, document.body.scrollHeight);
+    });
 
-    const passed = res.isLandscape
-      ? (!metrics.isPageScrollable && metrics.canvasHeight > 300 && metrics.actionsVisibleInViewport)
-      : (metrics.canvasHeight > 250 && metrics.shell !== null && metrics.actions !== null);
+    await new Promise(r => setTimeout(r, 800));
+
+    // Captura após rolagem intencional
+    const scrolledShotPath = path.join(ARTIFACT_DIR, `rec02_g5_viewer_${res.name}_scrolled.png`);
+    await page.screenshot({ path: scrolledShotPath, fullPage: false });
+
+    // Métricas após rolagem
+    const scrolledMetrics = await page.evaluate(() => {
+      const getBox = (selector) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          left: Math.round(r.left),
+          right: Math.round(r.right)
+        };
+      };
+
+      const topbar = getBox(".viewer-topbar");
+      const actions = getBox(".viewer-control-strip.viewer-model-actions");
+      const marinaOrb = getBox(".atlas-viewer-ai-orb-control");
+
+      // Auditando grupos de ações
+      const groups = Array.from(document.querySelectorAll(".viewer-model-actions__group")).map(g => ({
+        id: g.getAttribute("data-action-group"),
+        buttonCount: g.querySelectorAll("button").length
+      }));
+
+      // Verificando os 10 botões auditados
+      const expectedButtons = [
+        "Visualizador 3D Aeternum",
+        "Favoritar",
+        "Marcar como estudado",
+        "Copiar link do modelo",
+        "Registrar acesso",
+        "Anotações",
+        "Simulado Anatômico",
+        "Simulado Teórico",
+        "Voltar para biblioteca",
+        "Reportar problema"
+      ];
+
+      const foundButtons = expectedButtons.map(name => {
+        const btn = document.querySelector(`[data-viewer-action="${name}"]`);
+        return {
+          name,
+          found: Boolean(btn),
+          height: btn ? btn.getBoundingClientRect().height : 0
+        };
+      });
+
+      const allButtonsFound = foundButtons.every(b => b.found && b.height >= 28);
+      const isHeaderSticky = topbar ? topbar.top <= 2 : false;
+      const isActionsReachable = actions ? (actions.top < window.innerHeight && actions.bottom > 0) : false;
+
+      // Verificação se Marina sobrepõe botões de ações
+      let marinaOverlapsButtons = false;
+      const actionButtons = Array.from(document.querySelectorAll("[data-viewer-action]"));
+      if (marinaOrb) {
+        for (const btn of actionButtons) {
+          const br = btn.getBoundingClientRect();
+          const overlap = !(
+            marinaOrb.bottom < br.top ||
+            marinaOrb.top > br.bottom ||
+            marinaOrb.right < br.left ||
+            marinaOrb.left > br.right
+          );
+          if (overlap) {
+            marinaOverlapsButtons = true;
+            break;
+          }
+        }
+      }
+
+      return {
+        topbar,
+        actions,
+        marinaOrb,
+        groups,
+        allButtonsFound,
+        isHeaderSticky,
+        isActionsReachable,
+        marinaOverlapsButtons,
+        foundButtonsCount: foundButtons.filter(b => b.found).length
+      };
+    });
+
+    const passed = Boolean(
+      topMetrics.hasMorgueUid &&
+      topMetrics.canvas && topMetrics.canvas.height >= 380 &&
+      topMetrics.canvasTouchAction === "none" &&
+      scrolledMetrics.allButtonsFound &&
+      scrolledMetrics.isHeaderSticky &&
+      scrolledMetrics.isActionsReachable &&
+      !scrolledMetrics.marinaOverlapsButtons
+    );
 
     console.log(`   [Resultado]: ${passed ? "PASS" : "FAIL"}`);
-    console.log(`   [Scrollable]: ${metrics.isPageScrollable} (Esperado: ${res.isLandscape ? "false" : "qualquer"})`);
-    console.log(`   [Canvas Height]: ${metrics.canvasHeight}px`);
-    console.log(`   [Actions in Viewport]: ${metrics.actionsVisibleInViewport}`);
-    console.log(`   [Screenshot]: ${shotPath}`);
+    console.log(`   [Morgue UID no iframe]: ${topMetrics.hasMorgueUid ? "SIM (d527b406b0dc430e888d0d016c02528a)" : "NÃO"}`);
+    console.log(`   [Canvas Height]: ${topMetrics.canvas?.height}px (touchAction: ${topMetrics.canvasTouchAction})`);
+    console.log(`   [Rolagem Intencional]: ${topMetrics.canScrollVertically ? "DISPONÍVEL" : "CONTEÚDO JÁ COUBE EM TELA"}`);
+    console.log(`   [Header Sticky no topo pós-scroll]: ${scrolledMetrics.isHeaderSticky}`);
+    console.log(`   [Ações alcançáveis pós-scroll]: ${scrolledMetrics.isActionsReachable}`);
+    console.log(`   [Todos os 10 botões acessíveis]: ${scrolledMetrics.allButtonsFound} (${scrolledMetrics.foundButtonsCount}/10)`);
+    console.log(`   [Marina sobrepõe botões]: ${scrolledMetrics.marinaOverlapsButtons ? "SIM (ALERTA)" : "NÃO (LIVRE)"}`);
+    console.log(`   [Screenshot Topo]: ${topShotPath}`);
+    console.log(`   [Screenshot Scrolled]: ${scrolledShotPath}`);
 
     suiteResults.push({
       resolution: res.name,
       dimensions: `${res.width}x${res.height}`,
       isLandscape: res.isLandscape,
       passed,
-      metrics
+      topMetrics,
+      scrolledMetrics
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Controle de Não-Regressão Craniano
+  // ---------------------------------------------------------------------------
+  console.log(`\n--------------------------------------------------------------------------------`);
+  console.log(`Executando Controle de Não-Regressão no Modelo Craniano...`);
+  console.log(`--------------------------------------------------------------------------------`);
+  await page.goto(`${BASE_URL}/viewer/corte-sagital-cranio-humano-superficial`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".viewer-shell", { timeout: 15000 });
+  await new Promise(r => setTimeout(r, 2000));
+
+  const cranialMetrics = await page.evaluate(() => {
+    const iframeEl = document.querySelector(".aa-sketchfab-iframe") || document.querySelector("iframe");
+    const iframeSrc = iframeEl ? (iframeEl.getAttribute("src") || iframeEl.src || "") : "";
+    const topbar = document.querySelector(".viewer-topbar");
+    const canvas = document.querySelector(".viewer-canvas--sketchfab");
+    return {
+      iframeSrc,
+      hasCranialUid: iframeSrc.includes("0145e302fd94453c8f7fb2817e45060e"),
+      headerVisible: Boolean(topbar),
+      canvasVisible: Boolean(canvas)
+    };
+  });
+
+  const cranialShotPath = path.join(ARTIFACT_DIR, `rec02_g5_cranial_non_regression.png`);
+  await page.screenshot({ path: cranialShotPath, fullPage: false });
+
+  console.log(`   [Cranial UID]: ${cranialMetrics.hasCranialUid ? "CONFIRMADO (0145e302fd94453c8f7fb2817e45060e)" : "FALHA"}`);
+  console.log(`   [Header Visível]: ${cranialMetrics.headerVisible}`);
+  console.log(`   [Canvas Visível]: ${cranialMetrics.canvasVisible}`);
+  console.log(`   [Screenshot Craniano]: ${cranialShotPath}`);
+
   await browser.close();
 
-  const allPassed = suiteResults.every(r => r.passed);
+  const allPassed = suiteResults.every(r => r.passed) && cranialMetrics.hasCranialUid;
   console.log("\n================================================================================");
-  console.log(`RESUMO DA SUÍTE RESPONSIVA: ${allPassed ? "100% APROVADA" : "FALHAS ENCONTRADAS"}`);
+  console.log(`RESUMO DA SUÍTE RESPONSIVA G5: ${allPassed ? "100% APROVADA" : "FALHAS ENCONTRADAS"}`);
   console.log(`RESOLUÇÕES TESTADAS: ${suiteResults.length}`);
   console.log(`PASSOU: ${suiteResults.filter(r => r.passed).length} / ${suiteResults.length}`);
+  console.log(`CONTROLE CRANIANO: ${cranialMetrics.hasCranialUid ? "APROVADO" : "FALHA"}`);
   console.log("================================================================================");
 
-  const resultsJsonPath = path.join(ARTIFACT_DIR, "rec02_responsive_homologation_results.json");
-  fs.writeFileSync(resultsJsonPath, JSON.stringify({ timestamp: new Date().toISOString(), allPassed, suiteResults }, null, 2));
+  const resultsJsonPath = path.join(ARTIFACT_DIR, "rec02_g5_responsive_homologation_results.json");
+  fs.writeFileSync(resultsJsonPath, JSON.stringify({ timestamp: new Date().toISOString(), allPassed, suiteResults, cranialMetrics }, null, 2));
   console.log(`Resultados salvos em: ${resultsJsonPath}`);
 
   return allPassed;
@@ -355,6 +515,6 @@ async function runResponsiveSuite() {
 runResponsiveSuite().then(ok => {
   process.exit(ok ? 0 : 1);
 }).catch(err => {
-  console.error("Erro fatal na execução da suíte:", err);
+  console.error("Erro fatal na execução da suíte G5:", err);
   process.exit(1);
 });
