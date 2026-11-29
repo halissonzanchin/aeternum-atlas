@@ -397,7 +397,7 @@
   .aa-sketchfab-stage {
     flex: 1 1 auto;
     min-height: 0;
-    height: auto;
+    height: 100%;
     touch-action: none;
     overscroll-behavior: contain;
   }
@@ -408,9 +408,8 @@
   }
 
   .viewer-canvas-panel.is-sketchfab-mode .viewer-canvas--sketchfab {
-    min-height: 0;
-    flex: 1 1 auto;
-    height: auto;
+    min-height: 480px;
+    height: clamp(480px, 64vh, 620px);
   }
 }
 

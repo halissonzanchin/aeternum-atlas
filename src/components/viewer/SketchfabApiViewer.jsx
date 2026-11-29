@@ -400,7 +400,7 @@ export default function SketchfabApiViewer({
 
         <iframe
           ref={iframeRef}
-          src={fallbackMode ? embedUrl : ""}
+          src={embedUrl || (modelUid ? `https://sketchfab.com/models/${modelUid}/embed` : "")}
           title={viewerTitle}
           allow="autoplay; fullscreen; xr-spatial-tracking"
           allowFullScreen
@@ -410,7 +410,7 @@ export default function SketchfabApiViewer({
           execution-while-out-of-viewport="true"
           execution-while-not-rendered="true"
           web-share="true"
-          className="w-full h-full border-none absolute inset-0"
+          className="aa-sketchfab-iframe w-full h-full border-none absolute inset-0"
         />
         {children}
       </div>
