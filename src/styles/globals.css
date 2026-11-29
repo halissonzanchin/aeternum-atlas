@@ -5598,21 +5598,17 @@ select:focus-visible {
   }
 }
 
-html:has(.viewer-shell),
-body:has(.viewer-shell) {
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow: hidden !important;
-  overscroll-behavior: none !important;
-}
-
 @media (orientation: landscape), (min-width: 900px) and (max-height: 850px) {
   :root {
     --viewer-topbar-height: 48px;
   }
 
+  html:has(.viewer-shell),
+  body:has(.viewer-shell),
   html,
   body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
     overflow: hidden !important;
     overscroll-behavior: none !important;
   }
