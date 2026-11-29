@@ -27,18 +27,18 @@ test("P0.21-E6.2-REC.02 — Contract Suite: 3D Viewer Responsive & Cardiac Model
     // Resolução por UUID
     const byUuid = findLocalModel("abb93126-c9be-4938-8eca-161f56864781");
     assert.ok(byUuid, "findLocalModel deve resolver por UUID canônico");
-    assert.equal(byUuid.sketchfabUid, "d527b406b0dc430e888d0d016c02528a", "UID do Sketchfab deve ser d527b406b0dc430e888d0d016c02528a");
-    assert.match(byUuid.embedUrl, /d527b406b0dc430e888d0d016c02528a/, "Embed URL deve apontar para o novo modelo Morgue");
+    assert.equal(byUuid.sketchfabUid, "fd61a9605f4148a9b5274463f7adbcb5", "UID do Sketchfab deve ser o modelo anterior na Alternativa A (pre-G4-B)");
+    assert.match(byUuid.embedUrl, /fd61a9605f4148a9b5274463f7adbcb5/, "Embed URL deve apontar para o modelo anterior na Alternativa A");
 
     // Resolução por slug canônico de rota
     const bySlug = findLocalModel("coracao-humano-superficial");
     assert.ok(bySlug, "findLocalModel deve resolver por slug canônico coracao-humano-superficial");
-    assert.equal(bySlug.sketchfabUid, "d527b406b0dc430e888d0d016c02528a");
+    assert.equal(bySlug.sketchfabUid, "fd61a9605f4148a9b5274463f7adbcb5");
 
-    // Resolução por slug alternativo Morgue
+    // Resolução por slug alternativo Morgue (resolve para a família cardíaca canônica)
     const byMorgue = findLocalModel("coracao-edicao-morgue");
     assert.ok(byMorgue, "findLocalModel deve resolver por alias coracao-edicao-morgue");
-    assert.equal(byMorgue.sketchfabUid, "d527b406b0dc430e888d0d016c02528a");
+    assert.equal(byMorgue.sketchfabUid, "fd61a9605f4148a9b5274463f7adbcb5");
 
     // Resolução de crânio permanece íntegra
     const cranial = findLocalModel(CRANIAL_MODEL_SLUG);
