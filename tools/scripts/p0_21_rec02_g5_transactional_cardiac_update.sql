@@ -16,8 +16,9 @@ SELECT *
 FROM public.models_3d 
 WHERE id = 'abb93126-c9be-4938-8eca-161f56864781';
 
--- Revoga qualquer permissão pública por segurança estrita
+-- Revoga qualquer permissão pública por segurança estrita e ativa RLS (fail-closed)
 REVOKE ALL ON public._snapshot_p0_21_rec02_g5_models_3d FROM anon, authenticated, public;
+ALTER TABLE public._snapshot_p0_21_rec02_g5_models_3d ENABLE ROW LEVEL SECURITY;
 
 -- 2. Bloco Procedural Atômico com Validação e Execução Unificadas
 DO $$
