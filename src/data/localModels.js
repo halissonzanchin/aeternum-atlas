@@ -1,6 +1,8 @@
 export const CRANIAL_MODEL_SLUG = "corte-sagital-cranio-humano-superficial";
 export const FEMALE_REPRODUCTIVE_MODEL_SLUG = "corte-sagital-sistema-reprodutor-feminino";
-export const HEART_MODEL_SLUG = "coracao-edicao-morgue";
+export const HEART_MODEL_SLUG = "coracao-humano-superficial";
+export const HEART_EDICAO_MORGUE_SLUG = "coracao-edicao-morgue";
+export const HEART_CANONICAL_UUID = "abb93126-c9be-4938-8eca-161f56864781";
 
 const cranialKeywords = [
   "corte sagital",
@@ -184,14 +186,16 @@ export const LOCAL_MODELS = [
     createdAt: "2026-05-25T00:00:00.000Z"
   },
   {
-    id: HEART_MODEL_SLUG,
+    id: HEART_CANONICAL_UUID,
+    modelUuid: HEART_CANONICAL_UUID,
     slug: HEART_MODEL_SLUG,
+    aliases: [HEART_MODEL_SLUG, HEART_EDICAO_MORGUE_SLUG, HEART_CANONICAL_UUID],
     institutionId: "",
     institution_id: "",
-    title: "Coração Humano — Edição Morgue 3D",
+    title: "Coração Humano — Modelo Superficial 3D",
     shortTitle: "Coração Humano",
-    description: "Modelo anatômico tridimensional do coração humano baseado em peça cadavérica real, voltado ao estudo morfológico externo e topográfico das câmaras, vasos da base e relações anatômicas principais.",
-    overview: "Modelo focado no estudo detalhado da morfologia cardíaca a partir de uma peça real escaneada.",
+    description: "Modelo anatômico tridimensional do coração humano voltado ao estudo morfológico externo e topográfico das câmaras, vasos da base e relações anatômicas principais.",
+    overview: "Modelo focado no estudo detalhado da morfologia cardíaca tridimensional.",
     category: "Sistema Cardiovascular",
     region: "Tórax",
     system: "Sistema Cardiovascular",
@@ -206,12 +210,12 @@ export const LOCAL_MODELS = [
     externalViewerLabel: "Sketchfab Embed",
     coverImageUrl: "",
     thumbnailUrl: "",
-    sketchfabUrl: "https://sketchfab.com/3d-models/coracao-edicao-ii-morgue-d527b406b0dc430e888d0d016c02528a",
-    sketchfabEmbedUrl: "https://sketchfab.com/models/d527b406b0dc430e888d0d016c02528a/embed",
-    embedUrl: "https://sketchfab.com/models/d527b406b0dc430e888d0d016c02528a/embed",
-    externalUrl: "https://sketchfab.com/3d-models/coracao-edicao-ii-morgue-d527b406b0dc430e888d0d016c02528a",
-    sketchfabTitle: "Coração Edição II - Morgue",
-    sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
+    sketchfabUrl: "https://sketchfab.com/3d-models/corazon-humano-3d-modelo-fd61a9605f4148a9b5274463f7adbcb5",
+    sketchfabEmbedUrl: "https://sketchfab.com/models/fd61a9605f4148a9b5274463f7adbcb5/embed",
+    embedUrl: "https://sketchfab.com/models/fd61a9605f4148a9b5274463f7adbcb5/embed",
+    externalUrl: "https://sketchfab.com/3d-models/corazon-humano-3d-modelo-fd61a9605f4148a9b5274463f7adbcb5",
+    sketchfabTitle: "Corazón humano 3D modelo",
+    sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
     estimatedStudyTime: "30 min",
     author: "Aeternum Atlas - Ecossistema SAAS Educacional",
     provider: "sketchfab",
@@ -267,9 +271,17 @@ export function normalizeModelIdentifier(value) {
 }
 
 export function findLocalModel(id) {
+  if (!id) return null;
   const normalizedId = normalizeModelIdentifier(id);
+  const cleanRawId = String(id).trim().toLowerCase();
   
-  return LOCAL_MODELS.find((model) => normalizeModelIdentifier(model.id) === normalizedId || normalizeModelIdentifier(model.slug) === normalizedId) || null;
+  return LOCAL_MODELS.find((model) => {
+    if (normalizeModelIdentifier(model.id) === normalizedId) return true;
+    if (normalizeModelIdentifier(model.slug) === normalizedId) return true;
+    if (model.modelUuid && model.modelUuid.toLowerCase() === cleanRawId) return true;
+    if (Array.isArray(model.aliases) && model.aliases.some(a => normalizeModelIdentifier(a) === normalizedId || a.toLowerCase() === cleanRawId)) return true;
+    return false;
+  }) || null;
 }
 
 export function getCanonicalModelFamilyKey(model) {
@@ -299,7 +311,9 @@ export function getCanonicalModelFamilyKey(model) {
     title.includes("coração") ||
     title.includes("coracao") ||
     slug.includes("coracao") ||
-    slug.includes("heart")
+    slug.includes("heart") ||
+    slug.includes("morgue") ||
+    (typeof model.id === "string" && model.id.toLowerCase() === HEART_CANONICAL_UUID.toLowerCase())
   ) {
     return HEART_MODEL_SLUG;
   }
