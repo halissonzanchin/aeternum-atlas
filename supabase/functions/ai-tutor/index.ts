@@ -1115,7 +1115,8 @@ export async function handleAiTutorRequest(
     SUPABASE_URL: typeof Deno !== "undefined" ? Deno.env.get("SUPABASE_URL") : undefined,
     SUPABASE_ANON_KEY: typeof Deno !== "undefined" ? Deno.env.get("SUPABASE_ANON_KEY") : undefined,
     SUPABASE_SERVICE_ROLE_KEY: typeof Deno !== "undefined" ? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") : undefined,
-    GEMINI_API_KEY: typeof Deno !== "undefined" ? Deno.env.get("GEMINI_API_KEY") : undefined
+    GEMINI_API_KEY: typeof Deno !== "undefined" ? Deno.env.get("GEMINI_API_KEY") : undefined,
+    ATLAS_AI_SERVER_STANDBY: typeof Deno !== "undefined" ? Deno.env.get("ATLAS_AI_SERVER_STANDBY") : undefined
   };
 
   const supabaseUrl = env.SUPABASE_URL || "";
@@ -1167,6 +1168,36 @@ export async function handleAiTutorRequest(
   // Account ban / suspension check
   if ((user as any).banned_until && new Date((user as any).banned_until) > new Date()) {
     return jsonResponse({ error: "Conta de usuário suspensa ou bloqueada.", code: "USER_BANNED" }, 403, cors);
+  }
+
+  // P0.22-AEB-ARCH-009-V1-P0-H3 / V75-SECURITY-PR: Minimal Server-Side Scientific Governance Standby Containment
+  // Enforced unconditionally server-side before adminClient, Safe Engine, RAG, diagnostic probes, or LLM calls.
+  const isServerStandby = ["true", "1", "yes", "on", "standby"].includes(
+    String(env.ATLAS_AI_SERVER_STANDBY || "").trim().toLowerCase()
+  );
+  if (isServerStandby) {
+    const totalLatencyMs = Math.round(globalThis.performance.now() - tStart);
+    return jsonResponse({
+      error: "Atlas AI Tutor está temporariamente em modo standby de governança científica no servidor. Visualizador 3D, Catálogo Anatômico, Flashcards curados, Simulados e Agenda permanecem operacionais.",
+      code: "AI_TUTOR_SERVER_STANDBY",
+      mode: "standby",
+      standby: true,
+      knowledgeState: "SERVER_STANDBY",
+      safeEngineHit: false,
+      ragInvoked: false,
+      aiCalls: 0,
+      retrievalCount: 0,
+      latencies: { totalMs: totalLatencyMs }
+    }, 503, {
+      ...cors,
+      "Cache-Control": "no-store",
+      "Retry-After": "3600",
+      "X-Aeternum-Knowledge-State": "SERVER_STANDBY",
+      "X-Aeternum-Safe-Engine": "BYPASSED_STANDBY",
+      "X-Aeternum-RAG-Invoked": "FALSE",
+      "X-Aeternum-AI-Calls": "0",
+      "X-Aeternum-Server-Standby": "ACTIVE"
+    });
   }
 
   const adminClient = clientFactory(supabaseUrl, serviceRoleKey || anonKey, {

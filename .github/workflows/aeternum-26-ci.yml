@@ -41,6 +41,11 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check --config supabase/functions/ai-tutor/deno.json supabase/functions/ai-tutor/index.ts
+      - run: deno check --config supabase/functions/ai-tutor/deno.json supabase/functions/ai-tutor/standby_guard.test.ts
+      - name: Behavioral Deno verification of ai-tutor v75 server-side standby containment
+        run: deno test --config supabase/functions/ai-tutor/deno.json supabase/functions/ai-tutor/standby_guard.test.ts
+      - name: Static & negative anti-regression guard for ai-tutor standby
+        run: node tools/scripts/verify_ai_tutor_standby_guard.mjs supabase/functions/ai-tutor/index.ts --negative-tests
       - run: deno check --config supabase/functions/send-beta-notification/deno.json supabase/functions/send-beta-notification/index.ts
 
   responsive-quality:
