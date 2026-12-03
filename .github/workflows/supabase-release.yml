@@ -28,6 +28,12 @@ jobs:
       PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -45,6 +51,12 @@ jobs:
           supabase db push --linked --dry-run --password "$SUPABASE_DB_PASSWORD"
       - name: Apply pending migrations
         run: supabase db push --linked --password "$SUPABASE_DB_PASSWORD"
+      - name: Anti-Regression Security Gate — Verify ai-tutor v75 server-side standby behavior before deploy
+        shell: bash
+        run: |
+          node tools/scripts/verify_ai_tutor_standby_guard.mjs supabase/functions/ai-tutor/index.ts --negative-tests
+          deno test --config supabase/functions/ai-tutor/deno.json supabase/functions/ai-tutor/standby_guard.test.ts
+          supabase secrets list --project-ref "$PROJECT_REF" | grep -q ATLAS_AI_SERVER_STANDBY
       - name: Deploy AI Tutor with handler-enforced JWT
         run: supabase functions deploy ai-tutor --project-ref "$PROJECT_REF"
       - name: Confirm required Edge Function secrets exist
@@ -52,3 +64,4 @@ jobs:
         run: |
           supabase secrets list --project-ref "$PROJECT_REF" | grep -q GEMINI_API_KEY
           supabase secrets list --project-ref "$PROJECT_REF" | grep -q AETERNUM_ALLOWED_ORIGINS
+          supabase secrets list --project-ref "$PROJECT_REF" | grep -q ATLAS_AI_SERVER_STANDBY

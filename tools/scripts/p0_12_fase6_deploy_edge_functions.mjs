@@ -3,11 +3,18 @@ import path from 'path';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { getMgmtToken, runSupabaseSql } from './supabase_admin_helper.mjs';
+import { verifyStandbyGuardFile } from './verify_ai_tutor_standby_guard.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../../');
 const PROJECT_REF = 'hyivyrietgjdazgizafp';
+
+// P0.22-AEB-ARCH-009-V75-SECURITY-PR: Anti-Regression Fail-Closed Guard
+const _standbyPrecheck = verifyStandbyGuardFile(path.join(REPO_ROOT, 'supabase/functions/ai-tutor/index.ts'));
+if (!_standbyPrecheck.ok) {
+  throw new Error(`DEPLOY BLOQUEADO (ANTI-REGRESSÃO v75): ai-tutor/index.ts falhou na verificação de standby (${_standbyPrecheck.code}).`);
+}
 
 console.log("================================================================================");
 console.log(" AETERNUM ATLAS — P0.12: FASE 6 — IMPLANTAÇÃO OFICIAL DAS EDGE FUNCTIONS       ");

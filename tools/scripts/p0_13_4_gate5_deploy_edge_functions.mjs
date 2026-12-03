@@ -7,10 +7,17 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyStandbyGuardFile } from "./verify_ai_tutor_standby_guard.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const PROJECT_REF = "hyivyrietgjdazgizafp";
+
+// P0.22-AEB-ARCH-009-V75-SECURITY-PR: Anti-Regression Fail-Closed Guard
+const _standbyPrecheck = verifyStandbyGuardFile(path.join(REPO_ROOT, "supabase/functions/ai-tutor/index.ts"));
+if (!_standbyPrecheck.ok) {
+  throw new Error(`DEPLOY BLOQUEADO (ANTI-REGRESSÃO v75): ai-tutor/index.ts falhou na verificação de standby (${_standbyPrecheck.code}).`);
+}
 
 function getManagementToken() {
   const psCode = `
