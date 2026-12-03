@@ -2097,8 +2097,8 @@ DIRETRIZES DE EXPLICAÇÃO:
   }, 200, respHeaders);
 }
 
-// Deno entrypoint
-if (typeof Deno !== "undefined" && typeof Deno.serve === "function") {
+// Deno entrypoint (guarded by import.meta.main so Deno behavioral tests can import handleAiTutorRequest safely)
+if (import.meta.main && typeof Deno !== "undefined" && typeof Deno.serve === "function") {
   const port = Number(Deno.env.get("PORT") || 8000);
   Deno.serve({ port }, (req: Request) => handleAiTutorRequest(req));
 }
