@@ -12,12 +12,30 @@ import { cerebroAeternumVita } from '../../../services/cerebro-vita/cerebroAeter
 import { aeternumBehaviorOrchestrator } from '../../../services/ai/aeternumBehaviorOrchestrator.js';
 import { trackEvent } from '../../../services/analytics/analyticsService.js';
 import { sessionGuardService } from '../../../services/session/sessionGuardService.js';
+import { getTutorI18nText } from './atlasTutorI18n.js';
 
 const ACTION_TOKEN_PATTERN = /\[ACTION:([A-Z_]+)\]/g;
 const PARTIAL_ACTION_TOKEN_PATTERN = /\[ACTION(?::[A-Z_]*)?$/i;
 
+// P0.23-R2.1: marcadores técnicos herdados nunca chegam ao estudante (texto e voz). Os identificadores
+// permanecem nos campos estruturados da resposta (citations, evidence_record_ids, source_ids, telemetria);
+// o histórico armazenado não é alterado — a limpeza é de exibição.
+const INTERNAL_BRACKET_PATTERN = /\s?\[(?:intent=[^\]]*|ENT-[^\]]*|REC-[^\]]*|PAS-[^\]]*|SRC-[^\]]*|AET:[^\]]*|UBERON[^\]]*|AARS-[A-Z0-9-]+)\]/g;
+const LEGACY_AARS_HEADER_PATTERN = /^\[AARS-[A-Z0-9-]+\]\s*(.+?)(?:\s*\((?:AET:|UBERON:|ENT-|REC-)[^)]*\))?\s*$/gm;
+const ADMIN_LINE_PATTERNS = [
+  /^-?\s*(Foco pedagógico|Enfoque pedagógico|Pedagogical focus|Pädagogischer Fokus):.*$/gim,
+  /^-?\s*(Governança terminológica|Estado de gobernanza terminológica|Terminology governance status|Terminologie-Governance-Status):.*$/gim,
+  /^(Lacunas explícitas do corpus atual|Brechas explícitas del corpus actual|Verified scope gaps|Explizite Lücken)[^\n]*$/gim
+];
+
+export function stripInternalScientificMarkers(text) {
+  let out = String(text || '').replace(LEGACY_AARS_HEADER_PATTERN, '## $1');
+  for (const re of ADMIN_LINE_PATTERNS) out = out.replace(re, '');
+  return out.replace(INTERNAL_BRACKET_PATTERN, '').replace(/\n{3,}/g, '\n\n');
+}
+
 export function sanitizeTutorDisplayText(text) {
-  return String(text || '')
+  return stripInternalScientificMarkers(text)
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
     .replace(/<think>[\s\S]*$/gi, '')
     .replace(/<\/think>/gi, '')
@@ -369,7 +387,24 @@ export const atlasAITutorService = {
           task: tutorContext.task || context.task || null,
           topic: tutorContext.topic || context.topic || tutorContext.sectionTitle || null,
           language: tutorContext.language || 'pt',
-          conversationId,
+          persona_id:
+            tutorContext.persona_id ||
+            context?.persona_id ||
+            (String(tutorContext.language || 'pt').toLowerCase().startsWith('es')
+              ? 'antonio'
+              : String(tutorContext.language || 'pt').toLowerCase().startsWith('en')
+                ? 'ariana'
+                : String(tutorContext.language || 'pt').toLowerCase().startsWith('de')
+                  ? 'fabian'
+                  : 'marina'),
+          aars_modality:
+            options?.aars_modality !== undefined
+              ? options.aars_modality
+              : context?.aars_modality !== undefined
+                ? context.aars_modality
+                : null,
+          conversationId: options?.experimentalMode ? null : conversationId,
+          session_id: options?.session_id || conversationId || null,
           stream: true
         })
       });
@@ -409,12 +444,30 @@ export const atlasAITutorService = {
           ) {
             sessionGuardService.notifyDisplaced(errorBody);
           }
+        } else if (response.status === 409) {
+          code = errorBody.code || "REVOKED_DURING_DELIVERY";
+          messageText = errorBody.error || "A autorização científica desta resposta foi revogada antes da entrega.";
+          return {
+            mode: "revoked",
+            code,
+            message: messageText,
+            recommendedReading: errorBody.recommended_reading ?? errorBody.recommendedReading ?? [],
+            source: null
+          };
         } else if (response.status === 429) {
           code = "RATE_LIMITED";
           messageText = errorBody.error || "Seu limite de mensagens foi atingido. Tente novamente mais tarde.";
         } else if (response.status >= 500) {
           code = errorBody.code || "SERVICE_UNAVAILABLE";
           messageText = errorBody.error || "O Atlas não conseguiu acessar o modelo agora. Tente novamente.";
+          if (code === "AI_TUTOR_SERVER_STANDBY" || errorBody.standby === true) {
+            return {
+              mode: "standby",
+              code: "AI_TUTOR_SERVER_STANDBY",
+              message: messageText,
+              source: null
+            };
+          }
           if (errorBody.code === "SESSION_GUARD_UNAVAILABLE") {
             sessionGuardService.notifyUnavailable(errorBody);
           }
@@ -449,6 +502,10 @@ export const atlasAITutorService = {
           source: null
         };
       }
+
+      const experimentalScope =
+        response.headers.get("x-aeternum-experimental-scope") ||
+        (options?.experimentalMode ? "ONDA_01_T2_SYNTHETIC_NON_MEDICAL" : null);
 
       const contentType = response.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
@@ -509,10 +566,29 @@ export const atlasAITutorService = {
           mode: "live",
           text: sanitized,
           source: jsonBody.source || "aeternum_gateway",
-          knowledgeState: jsonBody.knowledgeState || response.headers.get("x-aeternum-knowledge-state") || null,
-          sources: Array.isArray(jsonBody.sources) ? jsonBody.sources : [],
+          knowledgeState: jsonBody.knowledgeState || jsonBody.route || response.headers.get("x-aeternum-knowledge-state") || null,
+          route: jsonBody.route || null,
+          aarsVersion: jsonBody.aars_version || null,
+          aarsModality: jsonBody.aars_modality || null,
+          recognizedIntent: jsonBody.recognized_intent || null,
+          recognizedEntities: Array.isArray(jsonBody.recognized_entities) ? jsonBody.recognized_entities : [],
+          abstentionCategory: jsonBody.abstention_category || null,
+          claimScientificMetadata: jsonBody.claim_scientific_metadata ?? null,
+          medicalReviewAttestation: jsonBody.medical_review_attestation ?? null,
+          provenanceStages: jsonBody.provenance_stages ?? null,
+          abstained: Boolean(jsonBody.abstained || jsonBody.isAbstention),
+          abstentionReason: jsonBody.abstention_reason || jsonBody.abstentionReason || null,
+          sources: Array.isArray(jsonBody.sources) ? jsonBody.sources : (Array.isArray(jsonBody.sources_consulted) ? jsonBody.sources_consulted : []),
+          sourceIds: Array.isArray(jsonBody.source_ids) ? jsonBody.source_ids : [],
+          citations: Array.isArray(jsonBody.citations) ? jsonBody.citations : [],
+          recommendedReading: jsonBody.recommended_reading ?? jsonBody.recommendedReading ?? null,
+          scientificState: jsonBody.scientific_state ?? jsonBody.scientificState ?? null,
+          medicalReviewStatus: jsonBody.medical_review_status ?? jsonBody.medicalReviewStatus ?? null,
+          governanceVersion: jsonBody.governance_version ?? jsonBody.governanceVersion ?? null,
+          mnemonics: Array.isArray(jsonBody.mnemonics) ? jsonBody.mnemonics : [],
           action: jsonBody.action || null,
           payload: jsonBody.payload || null,
+          experimentalScope,
           conversationId: jsonBody.conversationId || conversationId
         };
       }
@@ -527,6 +603,24 @@ export const atlasAITutorService = {
       let remoteConversationId = conversationId;
       let pending = '';
       let sources = [];
+      let sourceIds = [];
+      let citations = [];
+      let recommendedReading = null;
+      let scientificState = null;
+      let medicalReviewStatus = null;
+      let governanceVersion = null;
+      let mnemonics = [];
+      let route = null;
+      let aarsVersion = null;
+      let aarsModality = null;
+      let recognizedIntent = null;
+      let recognizedEntities = [];
+      let abstentionCategory = null;
+      let claimScientificMetadata = null;
+      let medicalReviewAttestation = null;
+      let provenanceStages = null;
+      let abstained = false;
+      let abstentionReason = null;
       let knowledgeState = response.headers.get("x-aeternum-knowledge-state") || null;
 
       while (!done) {
@@ -595,9 +689,41 @@ export const atlasAITutorService = {
           if (data.knowledgeState) {
             knowledgeState = data.knowledgeState;
           }
+          if (data.route) route = data.route;
+          if (data.aars_version) aarsVersion = data.aars_version;
+          if (data.aars_modality) aarsModality = data.aars_modality;
+          if (data.recognized_intent) recognizedIntent = data.recognized_intent;
+          if (Array.isArray(data.recognized_entities)) recognizedEntities = data.recognized_entities;
+          if (data.abstention_category) abstentionCategory = data.abstention_category;
+          if (data.claim_scientific_metadata !== undefined) claimScientificMetadata = data.claim_scientific_metadata;
+          if (data.medical_review_attestation !== undefined) medicalReviewAttestation = data.medical_review_attestation;
+          if (data.provenance_stages !== undefined) provenanceStages = data.provenance_stages;
+          if (typeof data.abstained === "boolean") abstained = data.abstained;
+          if (typeof data.isAbstention === "boolean") abstained = data.isAbstention;
+          if (data.abstention_reason || data.abstentionReason) {
+            abstentionReason = data.abstention_reason || data.abstentionReason;
+          }
           if (Array.isArray(data.sources)) {
             sources = data.sources;
+          } else if (Array.isArray(data.sources_consulted) && data.sources_consulted.length > 0) {
+            // P0.23-R2.1: contrato atlas.hybrid-brain/1 entrega as fontes efetivamente consultadas em `sources_consulted`.
+            sources = data.sources_consulted;
           }
+          if (Array.isArray(data.source_ids)) sourceIds = data.source_ids;
+          if (Array.isArray(data.citations)) citations = data.citations;
+          if (data.recommended_reading !== undefined || data.recommendedReading !== undefined) {
+            recommendedReading = data.recommended_reading ?? data.recommendedReading;
+          }
+          if (data.scientific_state !== undefined || data.scientificState !== undefined) {
+            scientificState = data.scientific_state ?? data.scientificState;
+          }
+          if (data.medical_review_status !== undefined || data.medicalReviewStatus !== undefined) {
+            medicalReviewStatus = data.medical_review_status ?? data.medicalReviewStatus;
+          }
+          if (data.governance_version || data.governanceVersion) {
+            governanceVersion = data.governance_version || data.governanceVersion;
+          }
+          if (Array.isArray(data.mnemonics)) mnemonics = data.mnemonics;
           if (data.text) {
             fullText += data.text;
             if (tutorContext.task === "explain_flashcard" && isPotentialRawFlashcardJson(fullText)) {
@@ -640,7 +766,7 @@ export const atlasAITutorService = {
         return {
           mode: "error",
           code: "EMPTY_RESPONSE",
-          message: "O modelo retornou uma resposta vazia.",
+          message: getTutorI18nText(tutorContext.language, "emptyStreamText"),
           source: null
         };
       }
@@ -654,7 +780,7 @@ export const atlasAITutorService = {
         return {
           mode: "error",
           code: "STREAM_TRUNCATED",
-          message: "A transmissão da resposta acadêmica foi interrompida antes da conclusão.",
+          message: getTutorI18nText(tutorContext.language, "streamInterrupted"),
           source: null
         };
       }
@@ -689,9 +815,28 @@ export const atlasAITutorService = {
         text: fullText,
         source: "aeternum_gateway",
         knowledgeState,
+        route,
+        aarsVersion,
+        aarsModality,
+        recognizedIntent,
+        recognizedEntities,
+        abstentionCategory,
+        claimScientificMetadata,
+        medicalReviewAttestation,
+        provenanceStages,
+        abstained,
+        abstentionReason,
         sources,
+        sourceIds,
+        citations,
+        recommendedReading,
+        scientificState,
+        medicalReviewStatus,
+        governanceVersion,
+        mnemonics,
         action,
         payload,
+        experimentalScope,
         conversationId: remoteConversationId
       };
 

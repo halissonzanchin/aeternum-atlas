@@ -1060,3 +1060,266 @@
 
 
 
+
+
+/* ============================================================================
+   P0.22-AEB-ARCH-009-FED-S1-PREP — SCIENTIFIC UX CARDS (AETERNUM 26.1 GLASS)
+   Preserves Dark Liquid Glass & Light Liquid Glass (.a26-theme-light) tokens.
+   ============================================================================ */
+.atlas-ai-scientific-card {
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(116, 222, 214, 0.24);
+  background: rgba(7, 24, 34, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.atlas-ai-scientific-card.is-standby {
+  border-color: rgba(125, 198, 255, 0.36);
+  background: linear-gradient(145deg, rgba(37, 99, 235, 0.14), rgba(7, 24, 34, 0.78));
+}
+
+.atlas-ai-scientific-card.is-revoked {
+  border-color: rgba(251, 113, 133, 0.42);
+  background: linear-gradient(145deg, rgba(225, 29, 72, 0.14), rgba(20, 12, 20, 0.78));
+}
+
+.atlas-ai-scientific-title {
+  color: rgba(244, 248, 250, 0.96);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.atlas-ai-scientific-body {
+  margin: 0;
+  color: rgba(226, 238, 242, 0.88);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.atlas-ai-scientific-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(128, 237, 228, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.atlas-ai-scientific-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.atlas-ai-scientific-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(116, 222, 214, 0.34);
+  background: rgba(13, 148, 136, 0.16);
+  color: #99f6e4;
+}
+
+.atlas-ai-scientific-pill.is-standby {
+  border-color: rgba(147, 197, 253, 0.44);
+  background: rgba(37, 99, 235, 0.22);
+  color: #bfdbfe;
+}
+
+.atlas-ai-scientific-pill.is-revoked {
+  border-color: rgba(251, 113, 133, 0.48);
+  background: rgba(225, 29, 72, 0.22);
+  color: #fecdd3;
+}
+
+.atlas-ai-scientific-pill.is-validation_pending,
+.atlas-ai-scientific-pill.is-safe_abstention {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(217, 119, 6, 0.18);
+  color: #fde68a;
+}
+
+.atlas-ai-scientific-pill.is-meta {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.55);
+  color: rgba(226, 232, 240, 0.85);
+}
+
+.atlas-ai-scientific-subblock {
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(116, 222, 214, 0.2);
+  background: rgba(4, 18, 26, 0.52);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.atlas-ai-scientific-subblock.is-recommended {
+  border-color: rgba(245, 201, 122, 0.32);
+  background: rgba(42, 30, 12, 0.38);
+}
+
+.atlas-ai-scientific-subblock.is-mnemonics {
+  border-color: rgba(196, 181, 253, 0.34);
+  background: rgba(38, 24, 62, 0.38);
+}
+
+.atlas-ai-scientific-sublabel {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+
+.atlas-ai-scientific-subblock.is-recommended .atlas-ai-scientific-sublabel {
+  color: #f5c97a;
+}
+
+.atlas-ai-scientific-subblock.is-mnemonics .atlas-ai-scientific-sublabel {
+  color: #c4b5fd;
+}
+
+.atlas-ai-scientific-ref-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7rem;
+  color: rgba(241, 247, 244, 0.92);
+}
+
+.atlas-ai-scientific-ref-item small {
+  font-size: 0.64rem;
+  color: rgba(203, 213, 225, 0.78);
+}
+
+/* Light Liquid Glass (.a26-theme-light) overrides */
+.a26-theme-light .atlas-ai-scientific-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 118, 110, 0.22);
+}
+.a26-theme-light .atlas-ai-scientific-card.is-standby {
+  background: linear-gradient(145deg, rgba(219, 234, 254, 0.82), rgba(255, 255, 255, 0.85));
+  border-color: rgba(37, 99, 235, 0.28);
+}
+.a26-theme-light .atlas-ai-scientific-card.is-revoked {
+  background: linear-gradient(145deg, rgba(255, 228, 230, 0.84), rgba(255, 255, 255, 0.86));
+  border-color: rgba(225, 29, 72, 0.32);
+}
+.a26-theme-light .atlas-ai-scientific-title { color: #0f172a; }
+.a26-theme-light .atlas-ai-scientific-body { color: #1e293b; }
+.a26-theme-light .atlas-ai-scientific-pill { background: rgba(13, 148, 136, 0.12); color: #0f766e; border-color: rgba(15, 118, 110, 0.3); }
+.a26-theme-light .atlas-ai-scientific-pill.is-standby { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; border-color: rgba(37, 99, 235, 0.28); }
+.a26-theme-light .atlas-ai-scientific-pill.is-revoked { background: rgba(225, 29, 72, 0.12); color: #be123c; border-color: rgba(225, 29, 72, 0.32); }
+.a26-theme-light .atlas-ai-scientific-pill.is-validation_pending,
+.a26-theme-light .atlas-ai-scientific-pill.is-safe_abstention { background: rgba(217, 119, 6, 0.14); color: #92400e; border-color: rgba(217, 119, 6, 0.32); }
+.a26-theme-light .atlas-ai-scientific-pill.is-meta { background: rgba(15, 23, 42, 0.06); color: #334155; border-color: rgba(15, 23, 42, 0.14); }
+.a26-theme-light .atlas-ai-scientific-subblock { background: rgba(248, 250, 252, 0.82); border-color: rgba(15, 118, 110, 0.18); }
+.a26-theme-light .atlas-ai-scientific-subblock.is-recommended { background: rgba(254, 243, 199, 0.52); border-color: rgba(180, 83, 9, 0.26); }
+.a26-theme-light .atlas-ai-scientific-subblock.is-mnemonics { background: rgba(237, 233, 254, 0.62); border-color: rgba(109, 40, 217, 0.24); }
+.a26-theme-light .atlas-ai-scientific-sublabel { color: #0f766e; }
+.a26-theme-light .atlas-ai-scientific-subblock.is-recommended .atlas-ai-scientific-sublabel { color: #92400e; }
+.a26-theme-light .atlas-ai-scientific-subblock.is-mnemonics .atlas-ai-scientific-sublabel { color: #5b21b6; }
+.a26-theme-light .atlas-ai-scientific-ref-item { color: #0f172a; }
+.a26-theme-light .atlas-ai-scientific-ref-item strong { color: #0f172a !important; }
+.a26-theme-light .atlas-ai-scientific-ref-item small { color: #475569 !important; }
+.a26-theme-light .atlas-viewer-ai-message .atlas-ai-list-item div { color: #1e293b !important; }
+
+/* Tier 1 Experimental Internal Mode (Server-Guarded) */
+.atlas-tier1-exp-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.atlas-tier1-exp-segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(8, 22, 26, 0.72);
+  border: 1px solid rgba(127, 223, 216, 0.22);
+}
+
+.atlas-tier1-exp-segmented button {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: rgba(203, 213, 225, 0.85);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.atlas-tier1-exp-segmented button.is-active {
+  background: rgba(45, 212, 191, 0.2);
+  color: #5eead4;
+}
+
+.atlas-tier1-exp-segmented button.is-active.is-exp {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fcd34d;
+}
+
+.atlas-tier1-exp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  font-size: 0.64rem;
+  line-height: 1.3;
+}
+
+.atlas-tier1-exp-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.atlas-tier1-exp-banner__text strong {
+  color: #fcd34d;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.atlas-tier1-exp-banner__text span {
+  color: rgba(254, 243, 199, 0.9);
+  font-family: monospace;
+  font-size: 0.6rem;
+}
+
+.atlas-tier1-exp-banner button {
+  flex-shrink: 0;
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  border-radius: 6px;
+  padding: 3px 8px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fef3c7;
+  font-size: 0.62rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.atlas-ai-scientific-pill.is-experimental-tier1 {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.45);
+}

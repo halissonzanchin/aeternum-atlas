@@ -9,6 +9,7 @@ import AtlasAIConversation from './AtlasAIConversation';
 import AtlasAIOrb from './AtlasAIOrb';
 import NotebookLMToolModal from './NotebookLMToolModal';
 import { actionDictionary, executeTutorAction } from './atlasAITutorActions';
+import { getTutorI18nText, resolveAtlasIdentity } from './atlasTutorI18n';
 import useDraggableTutorOrb, {
   getTutorPanelMorphStyle,
   getTutorPanelStyle
@@ -21,7 +22,8 @@ const VIEWER_TOOLBAR_INSET = 24;
 const VIEWER_BOTTOM_CONTROLS_INSET = 104;
 
 export default function AtlasAIViewerPanel({ isSketchfabMode }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const activeIdentity = resolveAtlasIdentity(language);
   const [isOpen, setIsOpen] = useState(false);
   const [isSiriActive, setIsSiriActive] = useState(false);
   const [panelMode, setPanelMode] = useState("compact");
@@ -391,20 +393,20 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
           <header className="upe-ai-panel__header">
             <AtlasAIOrb state={orbState} size="sm" />
             <div>
-              <span className="upe-ai-panel__eyebrow">{t("tutor.contextualAssistance", { defaultValue: "Assistência contextual" })}</span>
-              <h2 id="atlas-viewer-ai-title">{t("tutor.title", { defaultValue: "Atlas AI Tutor" })}</h2>
-              <p>{isThinking ? t("tutor.analyzingQuestion", { defaultValue: "Analisando sua pergunta…" }) : t("tutor.synchronizedConversation", { defaultValue: "Conversa sincronizada em toda a plataforma" })}</p>
+              <span className="upe-ai-panel__eyebrow">{t("tutor.contextualAssistance", { defaultValue: getTutorI18nText(language, "contextualAssistance") })}</span>
+              <h2 id="atlas-viewer-ai-title">{getTutorI18nText(language, "systemTitle")} • {activeIdentity.name}</h2>
+              <p>{isThinking ? t("tutor.analyzingQuestion", { defaultValue: getTutorI18nText(language, "analyzingQuestion") }) : t("tutor.synchronizedConversation", { defaultValue: getTutorI18nText(language, "synchronizedConversation") })}</p>
             </div>
             <div className="flex items-center gap-1">
               <A26IconButton
                 className="upe-ai-panel__close text-textMuted hover:text-amber-300 transition-colors"
-                label={panelMode === "expanded" ? t("tutor.compactMode", { defaultValue: "Modo compacto" }) : t("tutor.expandedMode", { defaultValue: "Modo expandido" })}
+                label={panelMode === "expanded" ? t("tutor.compactMode", { defaultValue: getTutorI18nText(language, "compactMode") }) : t("tutor.expandedMode", { defaultValue: getTutorI18nText(language, "expandedMode") })}
                 icon={panelMode === "expanded" ? "minimize" : "maximize"}
                 onClick={() => setPanelMode((prev) => (prev === "expanded" ? "compact" : "expanded"))}
               />
               <A26IconButton
                 className="upe-ai-panel__close"
-                label={t("tutor.close", { defaultValue: "Fechar Atlas AI Tutor" })}
+                label={t("tutor.close", { defaultValue: getTutorI18nText(language, "closeLabel") })}
                 icon="close"
                 onClick={handleClose}
               />
@@ -412,11 +414,11 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
           </header>
 
           <AtlasAIConversation
-            contextLabel="Modelo em estudo"
+            contextLabel={getTutorI18nText(language, "viewerModelStudy")}
             contextTitle={currentStructure}
             contextPrompt={isSketchfabMode
-              ? "Explore, pergunte ou solicite uma sequência de revisão."
-              : "Explore o modelo nativo, seus marcadores e relações anatômicas."}
+              ? getTutorI18nText(language, "viewerPromptSketchfab")
+              : getTutorI18nText(language, "viewerPromptNative")}
             messages={messages}
             isThinking={isThinking}
             draft={draft}
@@ -428,7 +430,7 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
               const action = actionDictionary[actionId];
               return action && !action.autoExecute ? action.label : null;
             }}
-            placeholder="Pergunte sobre este modelo anatômico…"
+            placeholder={getTutorI18nText(language, "viewerPlaceholder")}
           />
         </A26Surface>
       )}
@@ -461,10 +463,10 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
           top: position.y,
           left: position.x
         }}
-        aria-label="Atlas AI Tutor. Clique para abrir, segure para modo de voz ou arraste para reposicionar."
+        aria-label={`${getTutorI18nText(language, "viewerAriaLabel")} (${activeIdentity.name})`}
         aria-expanded={isOpen}
         aria-controls="atlas-viewer-ai-panel"
-        title="Atlas AI Tutor"
+        title={`${getTutorI18nText(language, "systemTitle")} • ${activeIdentity.name}`}
         onClick={handleOrbClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
