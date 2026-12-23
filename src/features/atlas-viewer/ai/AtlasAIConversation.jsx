@@ -35,12 +35,12 @@ function normalizeTextSpacing(rawText) {
     .map((ln) => {
       if (/^\s*\|.*\|\s*$/.test(ln)) {
         tables.push(ln.trim());
-        return `\u0000T${tables.length - 1}\u0000`;
+        return `\uE000T${tables.length - 1}\uE000`;
       }
       return ln;
     })
     .join("\n");
-  return normalizeTextSpacingCore(protectedText).replace(/\u0000T(\d+)\u0000/g, (_, i) => tables[Number(i)]);
+  return normalizeTextSpacingCore(protectedText).replace(/\uE000T(\d+)\uE000/g, (_, i) => tables[Number(i)]);
 }
 
 function normalizeTextSpacingCore(rawText) {

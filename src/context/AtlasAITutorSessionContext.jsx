@@ -178,7 +178,7 @@ export function AtlasAITutorSessionProvider({ children, user }) {
       if (typeof saved?.sessionId === "string" && saved.sessionId.startsWith("onda01t2-exp-")) {
         return saved.sessionId;
       }
-    } catch {}
+    } catch { /* Ignora indisponibilidade ou corrupção de localStorage na sessão experimental. */ }
     return createExperimentalSessionId();
   });
   const [expMessages, setExpMessages] = useState(() => {
@@ -188,7 +188,7 @@ export function AtlasAITutorSessionProvider({ children, user }) {
       if (Array.isArray(saved?.messages) && saved.messages.length > 0) {
         return saved.messages.slice(-MAX_MESSAGES);
       }
-    } catch {}
+    } catch { /* Ignora indisponibilidade ou corrupção de localStorage ao restaurar histórico experimental. */ }
     return [buildExperimentalWelcomeMessage()];
   });
   const [tutorRequest, setTutorRequest] = useState(null);
@@ -575,7 +575,7 @@ export function AtlasAITutorSessionProvider({ children, user }) {
         sessionId: experimentalSessionId,
         messages: persistentExp
       }));
-    } catch {}
+    } catch { /* Ignora falhas de persistência em localStorage (ex.: quota ou modo privado). */ }
   }, [expMessages, expStorageKey, experimentalSessionId, isExperimentalHybridEligible]);
 
   useEffect(() => {
