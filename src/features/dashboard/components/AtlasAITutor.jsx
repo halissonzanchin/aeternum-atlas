@@ -6,6 +6,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { useAtlasAITutorSession } from "../../../context/AtlasAITutorSessionContext";
 import { getTutorForLanguage } from "../../../services/voice/aeternumTutorCatalog";
 import { isVitaVoiceEnabled } from "../../../services/voice/aeternumVitaConfig";
+import { getTutorI18nText, resolveAtlasIdentity } from "../../atlas-viewer/ai/atlasTutorI18n";
 import AtlasAIConversation from "../../atlas-viewer/ai/AtlasAIConversation";
 import AtlasAIOrb from "../../atlas-viewer/ai/AtlasAIOrb";
 import NotebookLMToolModal from "../../atlas-viewer/ai/NotebookLMToolModal";
@@ -23,7 +24,19 @@ function AtlasAITutorImpl({
   draggable = false
 }) {
   const { t, language } = useLanguage();
-  const activeTutor = useMemo(() => getTutorForLanguage(language), [language]);
+  const baseTutor = useMemo(() => getTutorForLanguage(language), [language]);
+  const identity = useMemo(() => resolveAtlasIdentity(language), [language]);
+  const activeTutor = useMemo(
+    () => ({
+      ...baseTutor,
+      ...identity,
+      name: identity.name,
+      countryCode: identity.countryCode,
+      role: identity.role,
+      badgeGradient: baseTutor?.badgeGradient || identity.badgeGradient
+    }),
+    [baseTutor, identity]
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [isSiriActive, setIsSiriActive] = useState(false);
   const [panelMode, setPanelMode] = useState("compact");
@@ -260,20 +273,20 @@ function AtlasAITutorImpl({
           <header className="upe-ai-panel__header">
             <AtlasAIOrb state={orbState} size="sm" />
             <div>
-              <span className="upe-ai-panel__eyebrow">{t("tutor.contextualAssistance", { defaultValue: "Assistência contextual" })}</span>
-              <h2 id="upe-ai-title">{t("tutor.title", { defaultValue: "Atlas AI Tutor" })}</h2>
-              <p>{isThinking ? t("tutor.analyzingQuestion", { defaultValue: "Analisando sua pergunta…" }) : t("tutor.synchronizedConversation", { defaultValue: "Conversa sincronizada em toda a plataforma" })}</p>
+              <span className="upe-ai-panel__eyebrow">{t("tutor.contextualAssistance", { defaultValue: getTutorI18nText(language, "contextualAssistance") })}</span>
+              <h2 id="upe-ai-title">{getTutorI18nText(language, "systemTitle")} • {activeTutor.name}</h2>
+              <p>{isThinking ? t("tutor.analyzingQuestion", { defaultValue: getTutorI18nText(language, "analyzingQuestion") }) : t("tutor.synchronizedConversation", { defaultValue: getTutorI18nText(language, "synchronizedConversation") })}</p>
             </div>
             <div className="flex items-center gap-1">
               <A26IconButton
                 className="upe-ai-panel__close text-textMuted hover:text-amber-300 transition-colors"
-                label={panelMode === "expanded" ? t("tutor.compactMode", { defaultValue: "Modo compacto" }) : t("tutor.expandedMode", { defaultValue: "Modo expandido" })}
+                label={panelMode === "expanded" ? t("tutor.compactMode", { defaultValue: getTutorI18nText(language, "compactMode") }) : t("tutor.expandedMode", { defaultValue: getTutorI18nText(language, "expandedMode") })}
                 icon={panelMode === "expanded" ? "minimize" : "maximize"}
                 onClick={() => setPanelMode((prev) => (prev === "expanded" ? "compact" : "expanded"))}
               />
               <A26IconButton
                 className="upe-ai-panel__close"
-                label={t("tutor.close", { defaultValue: "Fechar Atlas AI Tutor" })}
+                label={t("tutor.close", { defaultValue: getTutorI18nText(language, "closeLabel") })}
                 icon="close"
                 onClick={handleClose}
               />
@@ -281,7 +294,7 @@ function AtlasAITutorImpl({
           </header>
 
           <AtlasAIConversation
-            contextLabel={t("tutor.currentContext", { defaultValue: "Contexto atual" })}
+            contextLabel={t("tutor.currentContext", { defaultValue: getTutorI18nText(language, "currentContext") })}
             contextTitle={context.structure}
             contextPrompt={context.question}
             messages={messages}
@@ -327,7 +340,7 @@ function AtlasAITutorImpl({
           draggable ? "is-draggable" : "",
           isDragging ? "is-dragging" : ""
         ].filter(Boolean).join(" ")}
-        aria-label={sphereOnly ? `${t("tutor.title", { defaultValue: "Atlas AI Tutor" })}. ${t("tutor.tagline", { defaultValue: "Tutor anatômico" })}` : undefined}
+        aria-label={sphereOnly ? `${getTutorI18nText(language, "systemTitle")} • ${activeTutor.name}. ${t("tutor.tagline", { defaultValue: getTutorI18nText(language, "tagline") })}` : undefined}
         aria-expanded={isOpen}
         aria-controls="upe-ai-panel"
         style={triggerStyle}
@@ -345,10 +358,10 @@ function AtlasAITutorImpl({
         {!sphereOnly && (
           <span>
             <strong style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              Atlas AI • {activeTutor.name}
+              {getTutorI18nText(language, "systemTitle")} • {activeTutor.name}
               <span
                 style={{
-                  background: activeTutor.badgeGradient,
+                  backgroundImage: activeTutor.badgeGradient,
                   backgroundColor: "#002776",
                   color: "#ffffff",
                   fontSize: "0.55rem",
@@ -363,7 +376,7 @@ function AtlasAITutorImpl({
                 {activeTutor.countryCode}
               </span>
             </strong>
-            <small>{isSiriActive ? `${activeTutor.name} (Modo de Voz)` : isThinking ? t("tutor.stateAnalyzing", { defaultValue: "Analisando" }) : isOpen ? t("tutor.stateListening", { defaultValue: "Ouvindo" }) : `${activeTutor.role}`}</small>
+            <small>{isSiriActive ? `${activeTutor.name} (${getTutorI18nText(language, "voiceModeTag")})` : isThinking ? t("tutor.stateAnalyzing", { defaultValue: getTutorI18nText(language, "stateAnalyzing") }) : isOpen ? t("tutor.stateReady", { defaultValue: getTutorI18nText(language, "stateReady") }) : `${activeTutor.role}`}</small>
           </span>
         )}
       </A26Surface>

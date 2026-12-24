@@ -12,10 +12,32 @@ import {
   atlasAITutorService,
   sanitizeTutorDisplayText
 } from "../features/atlas-viewer/ai/atlasAITutorService";
+import { DEFAULT_AARS_MODALITY, normalizeSelectableModality } from "../features/atlas-viewer/ai/AarsModalitySelector";
+import { buildSanitizedTutorContext } from "../features/atlas-viewer/ai/atlasScientificResponseAdapter";
 import { getSupabaseClient, isSupabaseConfigured } from "../services/supabase/supabaseClient";
 
 const STORAGE_VERSION = 2;
 const MAX_MESSAGES = 160;
+const EXP_TECH_ALLOWED_UUID = "a3911a5c-a3d0-4318-9d45-f6be6ac38fb4";
+const EXP_TECH_ALLOWED_EMAIL = "halissonzanchin@aeternumatlas.com";
+
+function createExperimentalSessionId() {
+  const shortId =
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 8)
+      : `${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 6)}`;
+  return `onda01t2-exp-ui-${shortId}`;
+}
+
+function buildExperimentalWelcomeMessage() {
+  return {
+    id: "atlas-ai-welcome-exp",
+    sender: "ai",
+    mode: "live",
+    experimentalScope: "ONDA_01_T2_SYNTHETIC_NON_MEDICAL",
+    text: "Modo experimental técnico ativo (escopo não médico, corpus técnico sintético). As respostas deste modo são experimentais e não constituem conteúdo científico validado. Volte ao modo padrão a qualquer momento."
+  };
+}
 
 export function buildPersonalizedWelcomeMessage(user, t = null) {
   const firstName = String(user?.name || "").trim().split(/\s+/)[0] || "";
@@ -96,7 +118,8 @@ function readStoredSession(storageKey, welcomeMessage) {
         messages: normalizeStoredMessages(stored.messages, welcomeMessage),
         draft: typeof stored.draft === "string" ? stored.draft : "",
         connectionMode: stored.connectionMode || "idle",
-        conversationId: typeof stored.conversationId === "string" ? stored.conversationId : null
+        conversationId: typeof stored.conversationId === "string" ? stored.conversationId : null,
+        aarsModality: normalizeSelectableModality(typeof stored.aarsModality === "string" ? stored.aarsModality : DEFAULT_AARS_MODALITY)
       };
     }
   } catch {
@@ -107,14 +130,38 @@ function readStoredSession(storageKey, welcomeMessage) {
     messages: [fallbackWelcome],
     draft: "",
     connectionMode: "idle",
-    conversationId: null
+    conversationId: null,
+    aarsModality: DEFAULT_AARS_MODALITY
   };
+}
+
+// P0.23-R2.1 (unificação): o seletor Tier 1/Tier 2 não faz parte da experiência acadêmica normal.
+// Só é exposto à conta allowlistada quando o diagnóstico é ativado explicitamente nesta aba
+// (`?atlas_diag=1`; `?atlas_diag=0` desativa). A autorização efetiva continua no servidor (Edge).
+const DIAGNOSTIC_FLAG_KEY = "aeternum_atlas_diag";
+function readDiagnosticFlag() {
+  if (typeof window === "undefined") return false;
+  try {
+    const param = new URLSearchParams(window.location.search).get("atlas_diag");
+    if (param === "1") window.sessionStorage.setItem(DIAGNOSTIC_FLAG_KEY, "1");
+    if (param === "0") window.sessionStorage.removeItem(DIAGNOSTIC_FLAG_KEY);
+    return window.sessionStorage.getItem(DIAGNOSTIC_FLAG_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function AtlasAITutorSessionProvider({ children, user }) {
   const { t } = useLanguage();
   const identity = user?.id || user?.email || "anonymous";
+  const isExperimentalHybridEligible = useMemo(() => {
+    const uid = String(user?.id || "").trim().toLowerCase();
+    const email = String(user?.email || "").trim().toLowerCase();
+    const allowlisted = uid === EXP_TECH_ALLOWED_UUID || email === EXP_TECH_ALLOWED_EMAIL;
+    return allowlisted && readDiagnosticFlag();
+  }, [user?.email, user?.id]);
   const storageKey = `aeternum_atlas_ai_session:${identity}`;
+  const expStorageKey = `aeternum_atlas_ai_exp_session:${identity}`;
   const personalizedWelcome = useMemo(() => buildPersonalizedWelcomeMessage(user, t), [user?.name, t]);
   const initialSession = useMemo(() => readStoredSession(storageKey, personalizedWelcome), [storageKey, personalizedWelcome]);
   const [messages, setMessages] = useState(initialSession.messages);
@@ -122,9 +169,34 @@ export function AtlasAITutorSessionProvider({ children, user }) {
   const [isThinking, setIsThinking] = useState(false);
   const [connectionMode, setConnectionMode] = useState(initialSession.connectionMode);
   const [conversationId, setConversationId] = useState(initialSession.conversationId);
+  const [aarsModality, setAarsModality] = useState(initialSession.aarsModality ?? DEFAULT_AARS_MODALITY);
+  const [experimentalHybridMode, setExperimentalHybridMode] = useState(false);
+  const [experimentalSessionId, setExperimentalSessionId] = useState(() => {
+    if (typeof window === "undefined") return createExperimentalSessionId();
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(expStorageKey) || "null");
+      if (typeof saved?.sessionId === "string" && saved.sessionId.startsWith("onda01t2-exp-")) {
+        return saved.sessionId;
+      }
+    } catch { /* Ignora indisponibilidade ou corrupção de localStorage na sessão experimental. */ }
+    return createExperimentalSessionId();
+  });
+  const [expMessages, setExpMessages] = useState(() => {
+    if (typeof window === "undefined") return [buildExperimentalWelcomeMessage()];
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(expStorageKey) || "null");
+      if (Array.isArray(saved?.messages) && saved.messages.length > 0) {
+        return saved.messages.slice(-MAX_MESSAGES);
+      }
+    } catch { /* Ignora indisponibilidade ou corrupção de localStorage ao restaurar histórico experimental. */ }
+    return [buildExperimentalWelcomeMessage()];
+  });
   const [tutorRequest, setTutorRequest] = useState(null);
   const draftRef = useRef(initialSession.draft);
   const thinkingRef = useRef(false);
+  const activeExperimental = isExperimentalHybridEligible && experimentalHybridMode;
+  const activeExperimentalRef = useRef(activeExperimental);
+  activeExperimentalRef.current = activeExperimental;
 
   useEffect(() => {
     setMessages((currentMessages) => {
@@ -138,8 +210,9 @@ export function AtlasAITutorSessionProvider({ children, user }) {
     });
   }, [personalizedWelcome]);
 
-  const commitMessages = useCallback((updater) => {
-    setMessages((currentMessages) => {
+  const commitMessages = useCallback((updater, forceExperimental = activeExperimentalRef.current) => {
+    const targetSetter = forceExperimental ? setExpMessages : setMessages;
+    targetSetter((currentMessages) => {
       const nextMessages = typeof updater === "function"
         ? updater(currentMessages)
         : updater;
@@ -188,11 +261,27 @@ export function AtlasAITutorSessionProvider({ children, user }) {
     ));
   }, []);
 
-  const updateMessage = useCallback((messageId, patch) => {
+  const updateMessage = useCallback((messageId, patch, forceExperimental = activeExperimental) => {
     commitMessages((currentMessages) => currentMessages.map((message) => (
       message.id === messageId ? { ...message, ...patch } : message
-    )));
-  }, [commitMessages]);
+    )), forceExperimental);
+  }, [activeExperimental, commitMessages]);
+
+  const toggleExperimentalHybridMode = useCallback((nextVal) => {
+    if (!isExperimentalHybridEligible) {
+      setExperimentalHybridMode(false);
+      return;
+    }
+    setExperimentalHybridMode((prev) => (typeof nextVal === "boolean" ? nextVal : !prev));
+  }, [isExperimentalHybridEligible]);
+
+  const startNewExperimentalSession = useCallback(() => {
+    if (!isExperimentalHybridEligible) return null;
+    const nextId = createExperimentalSessionId();
+    setExperimentalSessionId(nextId);
+    setExpMessages([buildExperimentalWelcomeMessage()]);
+    return nextId;
+  }, [isExperimentalHybridEligible]);
 
   useEffect(() => {
     if (!user?.id || !isSupabaseConfigured()) return undefined;
@@ -250,7 +339,7 @@ export function AtlasAITutorSessionProvider({ children, user }) {
             createdAt: message.created_at,
             contextLabel: "Histórico sincronizado"
           }))
-        ]);
+        ], false);
         setConnectionMode("online");
       }
     }
@@ -271,6 +360,8 @@ export function AtlasAITutorSessionProvider({ children, user }) {
     if (!normalizedText || thinkingRef.current) return null;
 
     const createdAt = new Date().toISOString();
+    const useExpRoute = activeExperimental;
+    const expSessionForTurn = useExpRoute ? experimentalSessionId : null;
     const userMessage = {
       id: createMessageId("user"),
       sender: "user",
@@ -286,33 +377,24 @@ export function AtlasAITutorSessionProvider({ children, user }) {
       mode: "live",
       text: "",
       contextLabel,
+      experimentalScope: useExpRoute ? "ONDA_01_T2_SYNTHETIC_NON_MEDICAL" : null,
       createdAt,
       isStreaming: true
     };
 
-    commitMessages((currentMessages) => [...currentMessages, userMessage, aiPlaceholder]);
+    commitMessages((currentMessages) => [...currentMessages, userMessage, aiPlaceholder], useExpRoute);
     setDraft("");
     thinkingRef.current = true;
     setIsThinking(true);
 
     try {
-      // Grafo de Conhecimento Anatômico - Injeção Dinâmica de Contexto Relacional Latarjet
-      let graphContextPrompt = "";
-      try {
-        const { buildGraphContextPrompt } = await import("../services/ai/anatomicalKnowledgeGraphService");
-        graphContextPrompt = buildGraphContextPrompt(normalizedText);
-      } catch (e) {
-        console.warn("[KnowledgeGraph] Grafo indisponível nesta requisição", e);
-      }
-
-      const firstName = String(user?.name || "").trim().split(/\s+/)[0] || "";
-      const enrichedContext = {
-        ...context,
-        userName: user?.name || null,
-        userFirstName: firstName || null,
-        userRole: user?.role || "student",
-        knowledgeGraphPrompt: graphContextPrompt || null
-      };
+      // FE-SEC-01 (P0.22-AEB-ARCH-009-FED-S1-PREP):
+      // Removida injeção legada de `knowledgeGraphPrompt` (e `institution_id` do cliente).
+      // Informações fornecidas pelo cliente jamais são tratadas como evidência científica autorizada.
+      const enrichedContext = buildSanitizedTutorContext(context, user);
+      const selectedModality =
+        context?.aars_modality !== undefined ? context.aars_modality : aarsModality;
+      enrichedContext.aars_modality = selectedModality ?? null;
 
       const response = await atlasAITutorService.processMessageStream(
         normalizedText,
@@ -320,14 +402,41 @@ export function AtlasAITutorSessionProvider({ children, user }) {
         (chunkText) => updateMessage(aiMessageId, {
           text: sanitizeTutorDisplayText(chunkText),
           mode: "live",
+          experimentalScope: useExpRoute ? "ONDA_01_T2_SYNTHETIC_NON_MEDICAL" : null,
           isStreaming: true
-        }),
-        conversationId,
-        { signal }
+        }, useExpRoute),
+        useExpRoute ? null : conversationId,
+        {
+          signal,
+          aars_modality: selectedModality,
+          experimentalMode: useExpRoute,
+          session_id: expSessionForTurn
+        }
       );
 
-      if (response.mode === "error") {
-        if (response.code === "FORBIDDEN" || response.code === "SESSION_ALREADY_ACTIVE" || response.code === "SESSION_DISPLACED") {
+      if (response.mode === "standby" || response.code === "AI_TUTOR_SERVER_STANDBY") {
+        updateMessage(aiMessageId, {
+          text: response.message || "Atlas AI Tutor está temporariamente em standby no servidor.",
+          mode: "standby",
+          code: "AI_TUTOR_SERVER_STANDBY",
+          knowledgeState: "SERVER_STANDBY",
+          source: null,
+          isStreaming: false
+        }, useExpRoute);
+        setConnectionMode("standby");
+      } else if (response.mode === "revoked" || response.code === "REVOKED_DURING_DELIVERY") {
+        updateMessage(aiMessageId, {
+          text: response.message || "A autorização científica desta resposta foi revogada antes da entrega.",
+          mode: "revoked",
+          code: "REVOKED_DURING_DELIVERY",
+          knowledgeState: "REVOKED_DURING_DELIVERY",
+          recommendedReading: response.recommendedReading || [],
+          source: null,
+          isStreaming: false
+        }, useExpRoute);
+        setConnectionMode("revoked");
+      } else if (response.mode === "error") {
+        if (!useExpRoute && (response.code === "FORBIDDEN" || response.code === "SESSION_ALREADY_ACTIVE" || response.code === "SESSION_DISPLACED")) {
           setConversationId(null);
         }
         updateMessage(aiMessageId, {
@@ -338,7 +447,7 @@ export function AtlasAITutorSessionProvider({ children, user }) {
           action: null,
           payload: null,
           isStreaming: false
-        });
+        }, useExpRoute);
         setConnectionMode("error");
       } else {
         updateMessage(aiMessageId, {
@@ -346,15 +455,33 @@ export function AtlasAITutorSessionProvider({ children, user }) {
           mode: response.mode || "live",
           code: null,
           source: response.source || "aeternum_gateway",
+          experimentalScope: response.experimentalScope || (useExpRoute ? "ONDA_01_T2_SYNTHETIC_NON_MEDICAL" : null),
+          knowledgeState: response.knowledgeState || null,
+          route: response.route || null,
+          aarsVersion: response.aarsVersion || null,
+          aarsModality: response.aarsModality || selectedModality,
+          recognizedIntent: response.recognizedIntent || null,
+          recognizedEntities: Array.isArray(response.recognizedEntities) ? response.recognizedEntities : [],
+          abstentionCategory: response.abstentionCategory || null,
+          abstained: Boolean(response.abstained),
+          abstentionReason: response.abstentionReason || null,
+          sources: Array.isArray(response.sources) ? response.sources : [],
+          sourceIds: Array.isArray(response.sourceIds) ? response.sourceIds : [],
+          citations: Array.isArray(response.citations) ? response.citations : [],
+          recommendedReading: response.recommendedReading ?? null,
+          scientificState: response.scientificState ?? null,
+          medicalReviewStatus: response.medicalReviewStatus ?? null,
+          governanceVersion: response.governanceVersion ?? null,
+          mnemonics: Array.isArray(response.mnemonics) ? response.mnemonics : [],
           action: response.action || null,
           payload: response.payload ?? null,
           isStreaming: false
-        });
+        }, useExpRoute);
         setConnectionMode(response.mode || "live");
-        if (response.conversationId) setConversationId(response.conversationId);
+        if (!useExpRoute && response.conversationId) setConversationId(response.conversationId);
 
-        // Persistência soberana de memória conversacional em ai_conversations e ai_messages
-        if (user?.id && isSupabaseConfigured()) {
+        // Persistência soberana de memória conversacional produtiva (somente Tier 2 / corpus produtivo)
+        if (!useExpRoute && user?.id && isSupabaseConfigured()) {
           void (async () => {
             try {
               const client = getSupabaseClient();
@@ -429,14 +556,27 @@ export function AtlasAITutorSessionProvider({ children, user }) {
         code: "SERVICE_UNAVAILABLE",
         source: null,
         isStreaming: false
-      });
+      }, useExpRoute);
       setConnectionMode("error");
       return errorResponse;
     } finally {
       thinkingRef.current = false;
       setIsThinking(false);
     }
-  }, [commitMessages, conversationId, setDraft, updateMessage]);
+  }, [aarsModality, activeExperimental, commitMessages, conversationId, experimentalSessionId, setDraft, updateMessage, user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !isExperimentalHybridEligible) return;
+    const persistentExp = expMessages
+      .filter((message) => !message.isStreaming && message.text?.trim() && message.mode !== "error")
+      .slice(-MAX_MESSAGES);
+    try {
+      window.localStorage.setItem(expStorageKey, JSON.stringify({
+        sessionId: experimentalSessionId,
+        messages: persistentExp
+      }));
+    } catch { /* Ignora falhas de persistência em localStorage (ex.: quota ou modo privado). */ }
+  }, [expMessages, expStorageKey, experimentalSessionId, isExperimentalHybridEligible]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -450,39 +590,55 @@ export function AtlasAITutorSessionProvider({ children, user }) {
         messages: persistentMessages,
         draft,
         connectionMode,
-        conversationId
+        conversationId,
+        aarsModality
       }));
     } catch {
       // O histórico permanece em memória quando o storage do navegador está indisponível.
     }
-  }, [connectionMode, conversationId, draft, messages, storageKey]);
+  }, [aarsModality, connectionMode, conversationId, draft, messages, storageKey]);
+
+  const visibleMessages = activeExperimental ? expMessages : messages;
 
   const value = useMemo(() => ({
     user,
-    messages,
+    messages: visibleMessages,
     draft,
     setDraft,
     isThinking,
     connectionMode,
-    conversationId,
+    conversationId: activeExperimental ? experimentalSessionId : conversationId,
+    aarsModality,
+    setAarsModality,
+    isExperimentalHybridEligible,
+    experimentalHybridMode: activeExperimental,
+    experimentalSessionId,
+    toggleExperimentalHybridMode,
+    startNewExperimentalSession,
     sendMessage,
     appendMessage,
     tutorRequest,
     openTutor,
     consumeTutorRequest
   }), [
+    aarsModality,
+    activeExperimental,
     appendMessage,
     consumeTutorRequest,
     connectionMode,
     conversationId,
     draft,
+    experimentalSessionId,
+    isExperimentalHybridEligible,
     isThinking,
-    messages,
     openTutor,
     sendMessage,
     setDraft,
+    startNewExperimentalSession,
+    toggleExperimentalHybridMode,
     tutorRequest,
-    user
+    user,
+    visibleMessages
   ]);
 
   return (

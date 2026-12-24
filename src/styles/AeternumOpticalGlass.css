@@ -197,10 +197,15 @@
   }
 }
 
+/* P0.23-R2.1 (UI): com o diálogo aberto, o launcher flutuante externo fica oculto e
+   não interativo em todos os viewports; a esfera permanece apenas no cabeçalho do diálogo.
+   Ao fechar, a regra deixa de casar e o launcher original reaparece com a transição base. */
 .aog-morph-source.is-open {
-  opacity: 0.76;
-  scale: 0.88;
-  filter: saturate(0.72) brightness(0.8);
+  opacity: 0;
+  scale: 0.72;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 180ms ease, scale 180ms ease, visibility 0s linear 180ms;
 }
 
 .aog-focus-dimmer {
