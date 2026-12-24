@@ -5,6 +5,8 @@ import { readStorage, removeStorage, storageKeys, writeStorage } from "../storag
 import { getHomeForRole, normalizeRole, ROLES } from "../permissions/permissionService";
 import { finalizeTrackedLearningSessionsForUser } from "../learningTelemetryService";
 import { sessionGuardService } from "../session/sessionGuardService";
+import { clearModelIdentityCache } from "../modelService.js";
+import { resetSpatialCatalog } from "../spatial/spatialCatalogService.js";
 
 const PROFILE_SELECT = "id, institution_id, name, email, role, status, avatar_url";
 const INACTIVE_ACCOUNT_MESSAGE = "Usuário sem permissão ativa. Contate a instituição.";
@@ -98,6 +100,8 @@ function saveAuthProfile(user) {
 function clearAuthProfile() {
   removeStorage(storageKeys.authProfile);
   removeStorage(storageKeys.session);
+  clearModelIdentityCache();
+  resetSpatialCatalog();
 }
 
 function mergeStoredAuthProfile(updates) {
@@ -441,6 +445,8 @@ export async function logoutUser() {
     await finalizeTrackedLearningSessionsForUser(user.id, "logout");
   }
   await sessionGuardService.revokeSession("user_logout");
+  clearModelIdentityCache();
+  resetSpatialCatalog();
   clearAuthProfile();
   await supabase.auth.signOut();
 }

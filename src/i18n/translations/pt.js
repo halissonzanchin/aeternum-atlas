@@ -1000,6 +1000,13 @@ export const pt = {
     "selectMarker": "Selecionar Marcador para Destacar (Spatial Focus):"
   },
   "modelData": {
+    "corte-sagital-sistema-reprodutor-feminino": {
+      "title": "Corte Sagital do Sistema Reprodutor Feminino — Modelo 3D",
+      "shortTitle": "Sistema Reprodutor Feminino",
+      "description": "Modelo anatômico tridimensional em corte sagital do sistema reprodutor feminino (pelve e períneo), voltado ao estudo das relações pélvicas e organização topográfica em plano mediano. Descrição editorial de catalogação — não constitui revisão médica homologada.",
+      "overview": "Ativo 3D em corte sagital mediano preservando o slug histórico e os registros acadêmicos existentes (Sketchfab UID 1c8dbfa7ba8846afa3b4ef058df36753).",
+      "reference": "Catalogação factual do ativo Sketchfab UID 1c8dbfa7ba8846afa3b4ef058df36753."
+    },
     "esterno-humano-3d": {
       "title": "Esterno — Modelo 3D",
       "shortTitle": "Esterno",

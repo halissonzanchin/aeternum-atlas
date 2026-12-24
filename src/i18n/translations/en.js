@@ -1006,6 +1006,13 @@ export const en = {
     "selectMarker": "Select Marker to Highlight (Spatial Focus):"
   },
   "modelData": {
+    "corte-sagital-sistema-reprodutor-feminino": {
+      "title": "Sagittal Section of the Female Reproductive System — 3D Model",
+      "shortTitle": "Female Reproductive System",
+      "description": "Three-dimensional sagittal section anatomical model of the female reproductive system (pelvis and perineum) for studying pelvic relationships and median-plane topographic organization. Editorial cataloging description — does not constitute medically approved review.",
+      "overview": "Median sagittal 3D asset preserving the historical slug and existing academic records (Sketchfab UID 1c8dbfa7ba8846afa3b4ef058df36753).",
+      "reference": "Factual cataloging of Sketchfab asset UID 1c8dbfa7ba8846afa3b4ef058df36753."
+    },
     "esterno-humano-3d": {
       "title": "Sternum — 3D Model",
       "shortTitle": "Sternum",

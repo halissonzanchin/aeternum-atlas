@@ -1006,6 +1006,13 @@ export const de = {
     "selectMarker": "Markierung zum Hervorheben auswählen (Spatial Focus):"
   },
   "modelData": {
+    "corte-sagital-sistema-reprodutor-feminino": {
+      "title": "Sagittalschnitt des weiblichen Fortpflanzungssystems — 3D-Modell",
+      "shortTitle": "Weibliches Fortpflanzungssystem",
+      "description": "Dreidimensionales anatomisches Modell eines Sagittalschnitts des weiblichen Fortpflanzungssystems (Becken und Damm) zur Darstellung der Beckenbeziehungen und der topografischen Organisation in der Medianebene. Redaktionelle Katalogisierungsbeschreibung — stellt keine ärztlich geprüfte Freigabe dar.",
+      "overview": "Mediansagittales 3D-Asset unter Beibehaltung des historischen Slugs und bestehender akademischer Datensätze (Sketchfab-UID 1c8dbfa7ba8846afa3b4ef058df36753).",
+      "reference": "Sachliche Katalogisierung des Sketchfab-Assets UID 1c8dbfa7ba8846afa3b4ef058df36753."
+    },
     "esterno-humano-3d": {
       "title": "Brustbein — 3D-Modell",
       "shortTitle": "Brustbein",
