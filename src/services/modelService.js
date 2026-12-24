@@ -3,6 +3,7 @@ import { getUserInstitutionId, normalizeRole, ROLES } from "./permissions/permis
 import { isSupabaseConfigured } from "./supabase/supabaseClient";
 import { sanitizeText } from "../utils/validators";
 import { findLocalModel, mergeCatalogWithLocalModels, normalizeModelIdentifier } from "../data/localModels";
+import { resetSpatialCatalog } from "./spatial/spatialCatalogService.js";
 
 const MODEL_SELECT = [
   "id",
@@ -225,8 +226,8 @@ async function loadModelsQuery(user, options = {}) {
   }
 
   if (!isSuper && !institutionId) {
-    console.warn("[models] Consulta institucional bloqueada: institution_id ausente para usuário institucional.");
-    return mergeCatalogWithLocalModels([], options).filter(model => includeInactive || model.isActive);
+    console.warn("[models] Consulta institucional bloqueada (COR-02 FAIL-CLOSED): institution_id ausente.");
+    return [];
   }
 
   let queryOld = supabase.from("models_3d").select(MODEL_SELECT);
@@ -243,17 +244,22 @@ async function loadModelsQuery(user, options = {}) {
 
   if (resOld.error) {
     console.error("[models] Falha ao carregar models_3d.", resOld.error);
-    // Defensive fallback: do not throw, allow other sources to load
   }
   if (resNew.error) {
     console.error("[models] Falha ao carregar atlas_models.", resNew.error);
-    // Defensive fallback: do not throw, allow other sources to load
+  }
+  if (resOld.error && resNew.error) {
+    return [];
   }
 
+  // models_3d é a fonte relacional canônica; atlas_models entra como camada complementar
   const oldModels = (resOld.data || []).map(normalizeSupabaseModel);
   const newModels = (resNew.data || []).map(mapSupabaseModelToUIModel);
 
   const allModels = [...oldModels, ...newModels];
+  if (allModels.length === 0) {
+    return [];
+  }
   const mergedModels = mergeCatalogWithLocalModels(allModels, options);
 
   return mergedModels.filter(model => includeInactive || model.isActive);
@@ -268,33 +274,60 @@ export async function listModelsForUser(user, options = {}) {
   }
 }
 
-// --- IDENTIDADE DE MODELO E CACHE ---
+// --- IDENTIDADE DE MODELO E CACHE (ESCOPADO POR USUÁRIO/TENANT/ROLE — COR-02/COR-05) ---
 const modelIdentityCache = {
   data: new Map(),
   ttlMs: 5 * 60 * 1000, // 5 minutos
-  
-  get(identifier) {
-    const cached = this.data.get(identifier);
+
+  buildKey(identifier, user = null, options = {}) {
+    const role = normalizeRole(user?.role, user) || "anon";
+    const inst = getUserInstitutionId(user) || "none";
+    const uid = user?.id || "anon";
+    const inc = options?.includeInactive ? "1" : "0";
+    return `${uid}|${role}|${inst}|${inc}|${String(identifier || "").toLowerCase()}`;
+  },
+
+  get(identifier, user = null, options = {}) {
+    const key = this.buildKey(identifier, user, options);
+    const cached = this.data.get(key);
     if (!cached) return null;
     if (Date.now() - cached.timestamp > this.ttlMs) {
-      this.data.delete(identifier);
+      this.data.delete(key);
       return null;
     }
     return cached.identity;
   },
-  
-  set(identifier, identity) {
-    this.data.set(identifier, { identity, timestamp: Date.now() });
-    // Se resolvemos um slug para UUID, cacheamos também na chave do UUID para busca bidirecional
+
+  set(identifier, identity, user = null, options = {}) {
+    const key = this.buildKey(identifier, user, options);
+    this.data.set(key, { identity, timestamp: Date.now() });
     if (identity.modelUuid && identifier !== identity.modelUuid) {
-      this.data.set(identity.modelUuid, { identity, timestamp: Date.now() });
+      const uuidKey = this.buildKey(identity.modelUuid, user, options);
+      this.data.set(uuidKey, { identity, timestamp: Date.now() });
     }
   },
-  
+
+  invalidate(identifier) {
+    const needle = String(identifier || "").toLowerCase();
+    for (const k of this.data.keys()) {
+      if (k.endsWith(`|${needle}`)) {
+        this.data.delete(k);
+      }
+    }
+  },
+
   clear() {
     this.data.clear();
   }
 };
+
+export function clearModelIdentityCache() {
+  modelIdentityCache.clear();
+}
+
+export function invalidateModelCache(identifier) {
+  modelIdentityCache.invalidate(identifier);
+}
 
 export function isValidUuid(value) {
   if (!value) return false;
@@ -316,8 +349,8 @@ export async function resolveModelIdentity(identifier, user = null, options = {}
     return { routeIdentifier: identifier, modelUuid: null, slug: null, source: null, modelRecord: null, isUuidResolved: false, isLegacy: false, isTemporary: true, warnings: ["Identificador vazio"] };
   }
 
-  // 1. Verificar cache
-  const cached = modelIdentityCache.get(identifier);
+  // 1. Verificar cache escopado por usuário/tenant/role
+  const cached = modelIdentityCache.get(identifier, user, options);
   if (cached && !options.forceRefresh) {
     return cached;
   }
@@ -343,89 +376,101 @@ export async function resolveModelIdentity(identifier, user = null, options = {}
     return identity;
   }
 
+  // COR-02 FAIL-CLOSED: sem usuário autenticado ou sem vínculo institucional válido
+  if (!user || !user.id) {
+    identity.warnings.push("Acesso negado (COR-02 FAIL-CLOSED): usuário não autenticado.");
+    return identity;
+  }
+
+  const role = normalizeRole(user?.role, user);
+  const isSuper = role === ROLES.SUPER_ADMIN || role === ROLES.FOUNDER || role === "super_admin";
+  let institutionId = getUserInstitutionId(user);
+
   const isUuid = isValidUuid(identifier);
 
   try {
-    // 3. Buscar no Supabase (se online)
-    if (isSupabaseConfigured()) {
-      let query = supabase.from('atlas_models').select('*');
-      
-      // OBRIGATÓRIO: separar busca por UUID e busca por Slug
-      if (isUuid) {
-        query = query.eq('id', identifier);
-      } else {
-        query = query.eq('slug', normalizedIdentifier);
-      }
-      
-      // Filtrar com regra global de visibilidade
-      query = applyAtlasModelVisibilityRules(query, user, options);
-      
-      const { data, error } = await query.maybeSingle();
-      
-      if (data) {
-        const mappedModel = mapSupabaseModelToUIModel(data);
-        // Força a exibição imediata do modelo obtido individualmente do banco (inclusive Rascunhos/Drafts se autorizado)
-        identity.modelRecord = mappedModel;
-        identity.modelUuid = data.id;
-        identity.slug = data.slug;
-        identity.source = 'supabase';
-        identity.isUuidResolved = true;
-        
-        if (!isUuid) {
-          identity.warnings.push(`Resolvedor invocado por slug (${identifier}). Recomenda-se migrar rota para UUID: ${data.id}`);
-        }
-        
-        modelIdentityCache.set(identifier, identity);
-        return identity;
-      }
-      
-      // Fallback: search in legacy models_3d table
-      let queryOld = supabase.from('models_3d').select('*');
-      if (isUuid) {
-        queryOld = queryOld.eq('id', identifier);
-      } else {
-        queryOld = queryOld.eq('slug', normalizedIdentifier);
-      }
-      
-      // Filtrar a tabela legada com a mesma regra de visibilidade
-      queryOld = applyLegacyModelVisibilityRules(queryOld, user, options);
-      
-      const { data: dataOld } = await queryOld.maybeSingle();
-      if (dataOld) {
-        const mappedModelOld = normalizeSupabaseModel(dataOld);
-        identity.modelRecord = mappedModelOld;
-        identity.modelUuid = dataOld.id;
-        identity.slug = dataOld.slug;
-        identity.source = 'supabase_legacy';
-        identity.isUuidResolved = true;
-        identity.isLegacy = true;
-        
-        modelIdentityCache.set(identifier, identity);
-        return identity;
-      }
-    }
-
-    // 4. Fallback para Catálogo Local de Referência (garante que modelos como o Reprodutor Feminino abram 100% das vezes)
-    const localModel = findLocalModel(identifier) || findLocalModel(normalizedIdentifier);
-    if (localModel) {
-      const mappedLocal = normalizeViewerModelAsset({
-        ...localModel,
-        catalogSource: "local_reference"
-      });
-      identity.modelRecord = mappedLocal;
-      identity.modelUuid = localModel.id || localModel.slug;
-      identity.slug = localModel.slug || localModel.id;
-      identity.source = "local_reference";
-      identity.isUuidResolved = false;
-
-      modelIdentityCache.set(identifier, identity);
+    if (!isSupabaseConfigured()) {
+      identity.warnings.push("Acesso negado (COR-02 FAIL-CLOSED): Supabase não configurado.");
       return identity;
     }
 
-    identity.warnings.push("Modelo não encontrado no catálogo autorizado do Supabase nem no catálogo local.");
+    if (!isSuper && !institutionId && user?.id) {
+      try {
+        const { data: userRow } = await supabase
+          .from("users")
+          .select("institution_id, role, status")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (userRow?.institution_id) {
+          institutionId = userRow.institution_id;
+        }
+      } catch (err) {
+        console.warn("[resolveModelIdentity] Falha na re-hidratação do institution_id:", err);
+      }
+    }
 
+    if (!isSuper && !institutionId) {
+      identity.warnings.push("Acesso negado (COR-02 FAIL-CLOSED): instituição não vinculada.");
+      return identity;
+    }
+
+    const userWithTenant = { ...user, institutionId, institution_id: institutionId };
+
+    // 3A. Buscar PRIMEIRO em models_3d (fonte relacional canônica)
+    let queryCanonical = supabase.from("models_3d").select(MODEL_SELECT);
+    if (isUuid) {
+      queryCanonical = queryCanonical.eq("id", identifier);
+    } else {
+      queryCanonical = queryCanonical.eq("slug", normalizedIdentifier);
+    }
+    queryCanonical = applyLegacyModelVisibilityRules(queryCanonical, userWithTenant, options);
+
+    const { data: dataCanonical } = await queryCanonical.maybeSingle();
+    if (dataCanonical) {
+      const normalized = normalizeSupabaseModel(dataCanonical);
+      const [enriched] = mergeCatalogWithLocalModels([normalized], { includeInactive: Boolean(options.includeInactive) || isSuper });
+      identity.modelRecord = enriched || normalized;
+      identity.modelUuid = dataCanonical.id;
+      identity.slug = dataCanonical.slug;
+      identity.source = "supabase";
+      identity.isUuidResolved = true;
+      identity.isLegacy = false;
+
+      modelIdentityCache.set(identifier, identity, userWithTenant, options);
+      return identity;
+    }
+
+    // 3B. Camada complementar: atlas_models
+    let queryAtlas = supabase.from("atlas_models").select("*");
+    if (isUuid) {
+      queryAtlas = queryAtlas.eq("id", identifier);
+    } else {
+      queryAtlas = queryAtlas.eq("slug", normalizedIdentifier);
+    }
+    queryAtlas = applyAtlasModelVisibilityRules(queryAtlas, userWithTenant, options);
+
+    const { data: dataAtlas } = await queryAtlas.maybeSingle();
+    if (dataAtlas) {
+      const mapped = mapSupabaseModelToUIModel(dataAtlas);
+      const [enriched] = mergeCatalogWithLocalModels([mapped], { includeInactive: Boolean(options.includeInactive) || isSuper });
+      identity.modelRecord = enriched || mapped;
+      identity.modelUuid = dataAtlas.id;
+      identity.slug = dataAtlas.slug;
+      identity.source = "atlas_models";
+      identity.isUuidResolved = true;
+
+      if (!isUuid) {
+        identity.warnings.push(`Resolvedor invocado por slug (${identifier}). Recomenda-se migrar rota para UUID: ${dataAtlas.id}`);
+      }
+
+      modelIdentityCache.set(identifier, identity, userWithTenant, options);
+      return identity;
+    }
+
+    // COR-02 FAIL-CLOSED: localModels.js NUNCA concede acesso quando o Supabase/RLS não retorna o registro.
+    identity.warnings.push("Modelo não encontrado no catálogo autorizado do Supabase.");
   } catch (err) {
-    console.error("[resolveModelIdentity] Erro:", err);
+    console.error("[resolveModelIdentity] Erro (FAIL-CLOSED):", err);
     identity.warnings.push(`Falha ao resolver identidade: ${err.message}`);
   }
 
@@ -464,20 +509,35 @@ export function getModelFilterOptions(models = []) {
 
 export async function archiveModel(modelId, user) {
   if (!isSupabaseConfigured()) throw new Error("Supabase não configurado.");
-  
-  const { error } = await supabase.from('atlas_models')
-    .update({ status: 'archived' })
-    .eq('id', modelId);
-    
-  if (error) throw error;
-  
-  await supabase.from('atlas_model_audit_logs').insert({
+
+  // COR-05: rollback lógico não destrutivo compatível com models_3d e atlas_models
+  const { data: updatedCanonical, error: errCanonical } = await supabase
+    .from("models_3d")
+    .update({ status: "archived" })
+    .eq("id", modelId)
+    .select("id");
+
+  if (errCanonical) throw errCanonical;
+
+  if (!updatedCanonical || updatedCanonical.length === 0) {
+    const { error: errAtlas } = await supabase
+      .from("atlas_models")
+      .update({ status: "archived" })
+      .eq("id", modelId);
+    if (errAtlas) throw errAtlas;
+  }
+
+  await supabase.from("atlas_model_audit_logs").insert({
     model_id: modelId,
     user_id: user?.id,
-    action: 'ARCHIVE',
-    changes: { status: 'archived' }
-  });
-  
+    action: "ARCHIVE",
+    changes: { status: "archived" }
+  }).catch?.(() => {});
+
+  // Invalidação controlada dos caches em memória (COR-05)
+  clearModelIdentityCache();
+  resetSpatialCatalog();
+
   return true;
 }
 

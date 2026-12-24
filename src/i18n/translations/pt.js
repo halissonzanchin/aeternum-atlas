@@ -818,13 +818,15 @@ export const pt = {
     "levels": {
       "basic": "Básico",
       "intermediate": "Intermediário",
-      "advanced": "Avançado"
+      "advanced": "Avançado",
+      "institutional": "Institucional"
     },
     "types": {
       "Sketchfab": "Sketchfab",
       "atlasNativeScan": "Sketchfab / Escaneamento Anatômico Real",
       "cadavericScan": "Escaneamento cadavérico",
       "didacticModel": "Modelo didático",
+      "interactive3dModel": "MODELO 3D INTERATIVO",
       "radiology": "Radiologia",
       "video": "Vídeo",
       "course": "Curso"
@@ -843,7 +845,8 @@ export const pt = {
       "urogenital": "Sistema urogenital",
       "integumentary": "Sistema tegumentário",
       "cardiovascular": "Cardiovascular",
-      "respiratoryCardiovascular": "Sistema respiratório/Cardiovascular"
+      "respiratoryCardiovascular": "Sistema respiratório/Cardiovascular",
+      "femaleReproductive": "Sistema reprodutor feminino"
     },
     "regions": {
       "headAndNeck": "Cabeça e pescoço",
@@ -851,13 +854,17 @@ export const pt = {
       "viscerocranium": "Viscerocrânio",
       "thorax": "Tórax",
       "abdomen": "Abdome",
-      "cardiovascular": "Sistema cardiovascular"
+      "cardiovascular": "Sistema cardiovascular",
+      "lumbarSpine": "Coluna vertebral lombar",
+      "pelvisAndPerineum": "Pelve e períneo"
     },
     "categories": {
       "headAndNeck": "Cabeça e pescoço",
       "thorax": "Tórax",
       "abdomen": "Abdome",
-      "cardiovascular": "Sistema cardiovascular"
+      "cardiovascular": "Sistema cardiovascular",
+      "osteology": "Osteologia",
+      "femaleReproductive": "Sistema reprodutor feminino"
     },
     "structures": {
       "mandible": "Mandíbula",
@@ -993,6 +1000,20 @@ export const pt = {
     "selectMarker": "Selecionar Marcador para Destacar (Spatial Focus):"
   },
   "modelData": {
+    "esterno-humano-3d": {
+      "title": "Esterno — Modelo 3D",
+      "shortTitle": "Esterno",
+      "description": "Ativo anatômico tridimensional do esterno humano (Sternum; esqueleto axial, osso plano, tórax) hospedado no Sketchfab, com 10 marcadores nativos originais em espanhol. Tradução editorial de catalogação — não constitui revisão médica homologada.",
+      "overview": "Peça cadavérica digitalizada do esterno humano. Anotações originais preservadas em espanhol conforme proveniência do ativo Sketchfab (UID b2f053a9437946fe9b9acaa142cb3ab7).",
+      "reference": "Catalogação factual do ativo Sketchfab UID b2f053a9437946fe9b9acaa142cb3ab7 (proveniência original em espanhol)."
+    },
+    "vertebra-lombar-l3-3d": {
+      "title": "Terceira vértebra lombar (L3) — Modelo 3D",
+      "shortTitle": "Vértebra Lombar L3",
+      "description": "Ativo anatômico tridimensional da terceira vértebra lombar — L3 (Vertebra lumbalis III; esqueleto axial, osso irregular, coluna vertebral lombar) hospedado no Sketchfab, com 17 marcadores nativos originais em espanhol. Tradução editorial de catalogação — não constitui revisão médica homologada.",
+      "overview": "Peça cadavérica digitalizada da terceira vértebra lombar (L3). Anotações originais preservadas em espanhol conforme proveniência do ativo Sketchfab (UID 3e8712091868448999a63b288aa218b8).",
+      "reference": "Catalogação factual do ativo Sketchfab UID 3e8712091868448999a63b288aa218b8 (proveniência original em espanhol)."
+    },
     "cranio-humano-3d": {
       "title": "Crânio Humano 3D",
       "description": "Estrutura óssea craniana com acidentes anatômicos essenciais para estudo inicial.",

@@ -3,6 +3,8 @@ export const FEMALE_REPRODUCTIVE_MODEL_SLUG = "corte-sagital-sistema-reprodutor-
 export const HEART_MODEL_SLUG = "coracao-humano-superficial";
 export const HEART_EDICAO_MORGUE_SLUG = "coracao-edicao-morgue";
 export const HEART_CANONICAL_UUID = "abb93126-c9be-4938-8eca-161f56864781";
+export const STERNUM_MODEL_SLUG = "esterno-humano-3d";
+export const LUMBAR_L3_MODEL_SLUG = "vertebra-lombar-l3-3d";
 
 const cranialKeywords = [
   "corte sagital",
@@ -45,6 +47,35 @@ const heartKeywords = [
   "vasos da base",
   "aorta",
   "anatomia cardíaca"
+];
+
+const sternumKeywords = [
+  "esterno",
+  "esternón",
+  "sternum",
+  "brustbein",
+  "osteologia",
+  "esqueleto axial",
+  "osso plano",
+  "tórax",
+  "manúbrio esternal",
+  "ângulo esternal",
+  "ângulo de louis",
+  "incisura jugular",
+  "processo xifoide"
+];
+
+const lumbarL3Keywords = [
+  "terceira vértebra lombar (l3)",
+  "tercera vértebra lumbar (l3)",
+  "third lumbar vertebra (l3)",
+  "dritter lendenwirbel (l3)",
+  "vertebra lumbalis iii",
+  "vértebra lombar l3",
+  "osteologia",
+  "esqueleto axial",
+  "osso irregular",
+  "coluna vertebral lombar"
 ];
 
 export const LOCAL_MODELS = [
@@ -258,6 +289,110 @@ export const LOCAL_MODELS = [
     anatomicalQuizTimeLimitSeconds: 600,
     theoreticalQuizKey: "heart-morgue",
     createdAt: "2026-05-25T00:00:00.000Z"
+  },
+  {
+    id: STERNUM_MODEL_SLUG,
+    slug: STERNUM_MODEL_SLUG,
+    aliases: [STERNUM_MODEL_SLUG, "hueso-del-esternon"],
+    institutionId: "",
+    institution_id: "",
+    title: "Esterno — Modelo 3D",
+    shortTitle: "Esterno",
+    latinName: "Sternum",
+    description: "Ativo anatômico tridimensional do esterno humano hospedado no Sketchfab (10 marcadores nativos originais em espanhol). Metadados editoriais de catalogação — não constitui revisão médica homologada.",
+    overview: "Peça cadavérica digitalizada do esterno humano (esqueleto axial, osso plano, região do tórax). Anotações originais preservadas em espanhol conforme proveniência do ativo.",
+    catalogingNote: "Tradução editorial de catalogação (PT/ES/EN/DE); conteúdo científico sujeito a revisão médica formal.",
+    category: "Osteologia",
+    region: "Tórax",
+    system: "Sistema esquelético",
+    anatomical_system: "Sistema esquelético",
+    anatomical_region: "Tórax",
+    anatomical_classification: "Esqueleto axial",
+    bone_type: "Osso plano",
+    level: "Básico",
+    type: "MODELO 3D INTERATIVO",
+    viewerType: "sketchfab",
+    viewerEngine: "sketchfab",
+    defaultViewerEngine: "sketchfab",
+    embedProvider: "sketchfab",
+    externalViewerLabel: "Sketchfab Embed",
+    coverImageUrl: "https://media.sketchfab.com/models/b2f053a9437946fe9b9acaa142cb3ab7/thumbnails/f524312df4b94b148023c9fc195da590/c4d939e6f8ea4907a3916d30d352c074.jpeg",
+    thumbnailUrl: "https://media.sketchfab.com/models/b2f053a9437946fe9b9acaa142cb3ab7/thumbnails/f524312df4b94b148023c9fc195da590/c4d939e6f8ea4907a3916d30d352c074.jpeg",
+    sketchfabUrl: "https://sketchfab.com/3d-models/hueso-del-esternon-b2f053a9437946fe9b9acaa142cb3ab7",
+    sketchfabEmbedUrl: "https://sketchfab.com/models/b2f053a9437946fe9b9acaa142cb3ab7/embed",
+    embedUrl: "https://sketchfab.com/models/b2f053a9437946fe9b9acaa142cb3ab7/embed",
+    externalUrl: "https://sketchfab.com/3d-models/hueso-del-esternon-b2f053a9437946fe9b9acaa142cb3ab7",
+    sketchfabTitle: "Hueso del esternón",
+    sketchfabUid: "b2f053a9437946fe9b9acaa142cb3ab7",
+    estimatedStudyTime: "20 min",
+    author: "Aeternum Atlas",
+    provider: "sketchfab",
+    status: "draft",
+    isActive: false,
+    accessCount: 0,
+    progressPercent: 0,
+    objectives: [],
+    structures: [],
+    relatedStructures: [],
+    clinicalCorrelations: [],
+    studyGuide: [],
+    reference: "Catalogação factual do ativo Sketchfab UID b2f053a9437946fe9b9acaa142cb3ab7 (proveniência original em espanhol).",
+    references: [],
+    tags: ["Sistema esquelético", "Osteologia", "Esqueleto axial", "Osso plano", "Tórax", ...sternumKeywords],
+    keywords: sternumKeywords,
+    createdAt: "2026-12-24T00:00:00.000Z"
+  },
+  {
+    id: LUMBAR_L3_MODEL_SLUG,
+    slug: LUMBAR_L3_MODEL_SLUG,
+    aliases: [LUMBAR_L3_MODEL_SLUG, "hueso-vertebra-lumbar-l3"],
+    institutionId: "",
+    institution_id: "",
+    title: "Terceira vértebra lombar (L3) — Modelo 3D",
+    shortTitle: "Vértebra Lombar L3",
+    latinName: "Vertebra lumbalis III",
+    description: "Ativo anatômico tridimensional da terceira vértebra lombar (L3) hospedado no Sketchfab (17 marcadores nativos originais em espanhol). Metadados editoriais de catalogação — não constitui revisão médica homologada.",
+    overview: "Peça cadavérica digitalizada da terceira vértebra lombar (L3) (esqueleto axial, osso irregular, coluna vertebral lombar). Anotações originais preservadas em espanhol conforme proveniência do ativo.",
+    catalogingNote: "Tradução editorial de catalogação (PT/ES/EN/DE); conteúdo científico sujeito a revisão médica formal.",
+    category: "Osteologia",
+    region: "Coluna vertebral lombar",
+    system: "Sistema esquelético",
+    anatomical_system: "Sistema esquelético",
+    anatomical_region: "Coluna vertebral lombar",
+    anatomical_classification: "Esqueleto axial",
+    bone_type: "Osso irregular",
+    level: "Intermediário",
+    type: "MODELO 3D INTERATIVO",
+    viewerType: "sketchfab",
+    viewerEngine: "sketchfab",
+    defaultViewerEngine: "sketchfab",
+    embedProvider: "sketchfab",
+    externalViewerLabel: "Sketchfab Embed",
+    coverImageUrl: "https://media.sketchfab.com/models/3e8712091868448999a63b288aa218b8/thumbnails/e043d81c873143f1b8fb8b29a5755cae/47cbd8fbae8240a38eeffd0281a83519.jpeg",
+    thumbnailUrl: "https://media.sketchfab.com/models/3e8712091868448999a63b288aa218b8/thumbnails/e043d81c873143f1b8fb8b29a5755cae/47cbd8fbae8240a38eeffd0281a83519.jpeg",
+    sketchfabUrl: "https://sketchfab.com/3d-models/hueso-vertebra-lumbar-l3-3e8712091868448999a63b288aa218b8",
+    sketchfabEmbedUrl: "https://sketchfab.com/models/3e8712091868448999a63b288aa218b8/embed",
+    embedUrl: "https://sketchfab.com/models/3e8712091868448999a63b288aa218b8/embed",
+    externalUrl: "https://sketchfab.com/3d-models/hueso-vertebra-lumbar-l3-3e8712091868448999a63b288aa218b8",
+    sketchfabTitle: "Hueso Vertebra Lumbar L3",
+    sketchfabUid: "3e8712091868448999a63b288aa218b8",
+    estimatedStudyTime: "25 min",
+    author: "Aeternum Atlas",
+    provider: "sketchfab",
+    status: "draft",
+    isActive: false,
+    accessCount: 0,
+    progressPercent: 0,
+    objectives: [],
+    structures: [],
+    relatedStructures: [],
+    clinicalCorrelations: [],
+    studyGuide: [],
+    reference: "Catalogação factual do ativo Sketchfab UID 3e8712091868448999a63b288aa218b8 (proveniência original em espanhol).",
+    references: [],
+    tags: ["Sistema esquelético", "Osteologia", "Esqueleto axial", "Osso irregular", "Coluna vertebral lombar", "L3", ...lumbarL3Keywords],
+    keywords: lumbarL3Keywords,
+    createdAt: "2026-12-24T00:00:00.000Z"
   }
 ];
 
@@ -319,56 +454,126 @@ export function getCanonicalModelFamilyKey(model) {
     return HEART_MODEL_SLUG;
   }
 
+  if (
+    slug === STERNUM_MODEL_SLUG ||
+    slug.includes("estern") ||
+    slug.includes("sternum") ||
+    title.includes("esterno") ||
+    title.includes("esternón") ||
+    title.includes("esternon") ||
+    title.includes("sternum") ||
+    title.includes("brustbein")
+  ) {
+    return STERNUM_MODEL_SLUG;
+  }
+
+  if (
+    slug === LUMBAR_L3_MODEL_SLUG ||
+    slug.includes("vertebra-lombar-l3") ||
+    slug.includes("vertebra-lumbar-l3") ||
+    ((title.includes("l3") || title.includes("lumbalis iii")) &&
+      (title.includes("vértebra") || title.includes("vertebra") || title.includes("lendenwirbel")))
+  ) {
+    return LUMBAR_L3_MODEL_SLUG;
+  }
+
   return normalizeModelIdentifier(slug || title);
 }
 
+/**
+ * COR-02 FAIL-CLOSED:
+ * Mescla e enriquece EXCLUSIVAMENTE os modelos autorizados retornados pelo Supabase/RLS.
+ * `LOCAL_MODELS` NUNCA é injetado como fallback de autorização nem pré-popula o catálogo.
+ * Quando `models` está vazio (`[]`), retorna rigorosamente `[]`.
+ */
 export function mergeCatalogWithLocalModels(models = [], { includeInactive = false } = {}) {
+  if (!Array.isArray(models) || models.length === 0) {
+    return [];
+  }
+
   const canonicalMap = new Map();
 
-  // 1. Inserir primeiro os modelos locais canônicos padrão (garante integridade completa dos 3 modelos)
-  LOCAL_MODELS.forEach((localModel) => {
-    const familyKey = getCanonicalModelFamilyKey(localModel);
-    canonicalMap.set(familyKey, {
-      ...localModel,
-      catalogSource: "local_reference"
-    });
-  });
-
-  // 2. Mesclar registros do Supabase, enriquecendo o modelo canônico correspondente sem duplicar
-  (models || []).forEach((remoteModel) => {
+  models.forEach((remoteModel) => {
+    if (!remoteModel || typeof remoteModel !== "object") return;
     if (!includeInactive && remoteModel.isActive === false) return;
 
     const familyKey = getCanonicalModelFamilyKey(remoteModel);
+    const localMeta = findLocalModel(remoteModel.slug) || findLocalModel(remoteModel.id);
     const existing = canonicalMap.get(familyKey);
 
-    if (existing) {
-      // Se existing já possui UUID canônico de banco (de models_3d com 36 caracteres),
-      // preservar o UUID original de models_3d em id e modelUuid contra sobrescritas secundárias
-      const existingHasCanonicalUuid = existing.catalogSource === "supabase" &&
-                                      typeof existing.id === "string" &&
-                                      existing.id.length === 36 &&
-                                      !existing.id.startsWith("local-");
+    // Enriquecer apenas metadados descritivos/apresentação a partir de localMeta,
+    // preservando sempre id, status, isActive e institutionId autorizados pelo banco.
+    const enrichedRemote = localMeta
+      ? {
+          ...localMeta,
+          ...remoteModel,
+          title: remoteModel.title || localMeta.title,
+          shortTitle: localMeta.shortTitle || remoteModel.shortTitle || remoteModel.title,
+          latinName: remoteModel.latinName || localMeta.latinName || "",
+          description: remoteModel.description || localMeta.description || "",
+          overview: remoteModel.overview || localMeta.overview || remoteModel.description || "",
+          catalogingNote: remoteModel.catalogingNote || localMeta.catalogingNote || "",
+          category: localMeta.category || remoteModel.category,
+          region: remoteModel.region || localMeta.region,
+          system: remoteModel.system || localMeta.system,
+          anatomical_classification: remoteModel.anatomical_classification || localMeta.anatomical_classification || "",
+          bone_type: remoteModel.bone_type || localMeta.bone_type || "",
+          thumbnailUrl: remoteModel.thumbnailUrl || localMeta.thumbnailUrl || "",
+          coverImageUrl: remoteModel.coverImageUrl || localMeta.coverImageUrl || remoteModel.thumbnailUrl || localMeta.thumbnailUrl || "",
+          embedUrl: remoteModel.embedUrl || remoteModel.sketchfabEmbedUrl || localMeta.embedUrl || "",
+          sketchfabEmbedUrl: remoteModel.sketchfabEmbedUrl || remoteModel.embedUrl || localMeta.sketchfabEmbedUrl || "",
+          sketchfabUrl: remoteModel.sketchfabUrl || localMeta.sketchfabUrl || "",
+          externalUrl: remoteModel.externalUrl || remoteModel.sketchfabUrl || localMeta.externalUrl || "",
+          sketchfabUid: remoteModel.sketchfabUid || localMeta.sketchfabUid || "",
+          estimatedStudyTime: remoteModel.estimatedStudyTime || localMeta.estimatedStudyTime || "",
+          objectives: remoteModel.objectives?.length ? remoteModel.objectives : (localMeta.objectives || []),
+          studyGuide: remoteModel.studyGuide?.length ? remoteModel.studyGuide : (localMeta.studyGuide || []),
+          clinicalCorrelations: remoteModel.clinicalCorrelations?.length ? remoteModel.clinicalCorrelations : (localMeta.clinicalCorrelations || []),
+          references: remoteModel.references?.length ? remoteModel.references : (localMeta.references || []),
+          aliases: Array.from(new Set([...(localMeta.aliases || []), ...(remoteModel.aliases || [])])),
+          status: remoteModel.status,
+          isActive: remoteModel.isActive,
+          institutionId: remoteModel.institutionId || remoteModel.institution_id || "",
+          institution_id: remoteModel.institution_id || remoteModel.institutionId || "",
+          catalogSource: remoteModel.catalogSource || "supabase"
+        }
+      : {
+          ...remoteModel,
+          catalogSource: remoteModel.catalogSource || "supabase"
+        };
 
-      const chosenId = existingHasCanonicalUuid ? existing.id : (remoteModel.id || existing.id);
-      const chosenUuid = existingHasCanonicalUuid ? (existing.modelUuid || existing.id) : (remoteModel.id || existing.modelUuid || null);
+    if (existing) {
+      // Preserva UUID canônico de models_3d (36 chars) contra sobrescritas secundárias de atlas_models
+      const existingIsLegacyCanonical =
+        (existing.catalogSource === "supabase" || existing.catalogSource === "supabase_legacy") &&
+        typeof existing.id === "string" &&
+        existing.id.length === 36 &&
+        !existing.id.startsWith("local-");
+
+      const chosenId = existingIsLegacyCanonical ? existing.id : (enrichedRemote.id || existing.id);
+      const chosenUuid = existingIsLegacyCanonical ? (existing.modelUuid || existing.id) : (enrichedRemote.id || existing.modelUuid || null);
 
       canonicalMap.set(familyKey, {
         ...existing,
         id: chosenId,
         modelUuid: chosenUuid,
-        atlasModelId: remoteModel.id !== chosenId ? remoteModel.id : (existing.atlasModelId || null),
-        slug: remoteModel.slug || existing.slug,
-        institutionId: remoteModel.institutionId || remoteModel.institution_id || existing.institutionId || "",
-        institution_id: remoteModel.institution_id || remoteModel.institutionId || existing.institution_id || "",
-        embedUrl: remoteModel.embedUrl || remoteModel.sketchfabEmbedUrl || existing.embedUrl,
-        sketchfabEmbedUrl: remoteModel.sketchfabEmbedUrl || remoteModel.embedUrl || existing.sketchfabEmbedUrl,
-        sketchfabUrl: remoteModel.sketchfabUrl || existing.sketchfabUrl,
-        thumbnailUrl: remoteModel.thumbnailUrl || existing.thumbnailUrl,
-        coverImageUrl: remoteModel.coverImageUrl || existing.coverImageUrl,
-        catalogSource: remoteModel.catalogSource || existing.catalogSource || "supabase"
+        atlasModelId: enrichedRemote.id !== chosenId ? enrichedRemote.id : (existing.atlasModelId || null),
+        slug: existing.slug || enrichedRemote.slug,
+        institutionId: existing.institutionId || enrichedRemote.institutionId || "",
+        institution_id: existing.institution_id || enrichedRemote.institution_id || "",
+        embedUrl: existing.embedUrl || enrichedRemote.embedUrl,
+        sketchfabEmbedUrl: existing.sketchfabEmbedUrl || enrichedRemote.sketchfabEmbedUrl,
+        sketchfabUrl: existing.sketchfabUrl || enrichedRemote.sketchfabUrl,
+        thumbnailUrl: existing.thumbnailUrl || enrichedRemote.thumbnailUrl,
+        coverImageUrl: existing.coverImageUrl || enrichedRemote.coverImageUrl,
+        catalogSource: existing.catalogSource || enrichedRemote.catalogSource || "supabase"
       });
     } else {
-      canonicalMap.set(familyKey, remoteModel);
+      const hasUuid = typeof enrichedRemote.id === "string" && enrichedRemote.id.length === 36 && !enrichedRemote.id.startsWith("local-");
+      canonicalMap.set(familyKey, {
+        ...enrichedRemote,
+        modelUuid: enrichedRemote.modelUuid || (hasUuid ? enrichedRemote.id : null)
+      });
     }
   });
 

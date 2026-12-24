@@ -138,6 +138,15 @@ function buildTutorContext(context = {}, message = "") {
   const effectiveModelTitle = isDifferentRegion ? null : (model.title || activeStructure.name || routeContext.structure || context.modelTitle || null);
   const effectiveModelSlug = isDifferentRegion ? null : (model.slug || context.modelSlug || null);
   const effectiveMarkers = isDifferentRegion ? [] : (Array.isArray(context.markers) ? context.markers : []);
+  const effectiveActiveMarker = isDifferentRegion
+    ? null
+    : (context.activeMarker && context.activeMarker.name
+        ? {
+            index: context.activeMarker.index ?? context.activeMarker.annotationIndex ?? null,
+            id: context.activeMarker.id || null,
+            name: context.activeMarker.name
+          }
+        : null);
 
   let behaviorDirective = context.tutorPromptDirective || null;
   if (!behaviorDirective) {
@@ -166,12 +175,13 @@ function buildTutorContext(context = {}, message = "") {
     userName: context.userName || context.user?.name || null,
     userFirstName: context.userFirstName || (context.userName ? String(context.userName).split(/\s+/)[0] : (context.user?.name ? String(context.user.name).split(/\s+/)[0] : null)),
     userRole: context.userRole || context.user?.role || context.role || 'student',
-    sectionTitle: routeContext.structure || context.sectionTitle || null,
+    sectionTitle: routeContext.structure || context.sectionTitle || effectiveActiveMarker?.name || null,
     sectionQuestion: routeContext.question || context.sectionQuestion || null,
     modelTitle: effectiveModelTitle,
     modelSlug: effectiveModelSlug,
     activeViewportModel: model.title || null,
     activeViewportSlug: model.slug || null,
+    activeMarker: effectiveActiveMarker,
     description: isDifferentRegion
       ? null
       : (model.description

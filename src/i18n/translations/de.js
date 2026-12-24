@@ -824,13 +824,15 @@ export const de = {
     "levels": {
       "basic": "Grundlegend",
       "intermediate": "Mittel",
-      "advanced": "Fortgeschritten"
+      "advanced": "Fortgeschritten",
+      "institutional": "Institutionell"
     },
     "types": {
       "Sketchfab": "Sketchfab",
       "atlasNativeScan": "Sketchfab / Echtes 3D-Modell",
       "cadavericScan": "Kadaverischer Scan",
       "didacticModel": "Didaktisches Modell",
+      "interactive3dModel": "INTERAKTIVES 3D-MODELL",
       "radiology": "Radiologie",
       "video": "Video",
       "course": "Kurs"
@@ -849,7 +851,8 @@ export const de = {
       "urogenital": "Urogenitalsystem",
       "integumentary": "Integumentäres System",
       "cardiovascular": "Kardiovaskulär",
-      "respiratoryCardiovascular": "Atmungs-/Kardiovaskuläres System"
+      "respiratoryCardiovascular": "Atmungs-/Kardiovaskuläres System",
+      "femaleReproductive": "Weibliches Fortpflanzungssystem"
     },
     "regions": {
       "headAndNeck": "Kopf und Hals",
@@ -857,13 +860,17 @@ export const de = {
       "viscerocranium": "Viszerokranium",
       "thorax": "Thorax",
       "abdomen": "Abdomen",
-      "cardiovascular": "Kardiovaskuläres System"
+      "cardiovascular": "Kardiovaskuläres System",
+      "lumbarSpine": "Lendenwirbelsäule",
+      "pelvisAndPerineum": "Becken und Perineum"
     },
     "categories": {
       "headAndNeck": "Kopf und Hals",
       "thorax": "Thorax",
       "abdomen": "Abdomen",
-      "cardiovascular": "Kardiovaskuläres System"
+      "cardiovascular": "Kardiovaskuläres System",
+      "osteology": "Osteologie",
+      "femaleReproductive": "Weibliches Fortpflanzungssystem"
     },
     "structures": {
       "mandible": "Mandibula",
@@ -999,6 +1006,20 @@ export const de = {
     "selectMarker": "Markierung zum Hervorheben auswählen (Spatial Focus):"
   },
   "modelData": {
+    "esterno-humano-3d": {
+      "title": "Brustbein — 3D-Modell",
+      "shortTitle": "Brustbein",
+      "description": "Dreidimensionales anatomisches Modell des menschlichen Brustbeins (Sternum; Achsenskelett, platter Knochen, Thorax) auf Sketchfab mit 10 nativen Originalmarkierungen auf Spanisch. Redaktionelle Katalogisierungsübersetzung — stellt keine ärztlich geprüfte Freigabe dar.",
+      "overview": "Digitalisiertes Präparat des menschlichen Brustbeins. Originalannotationen gemäß Herkunft des Sketchfab-Assets auf Spanisch erhalten (UID b2f053a9437946fe9b9acaa142cb3ab7).",
+      "reference": "Sachliche Katalogisierung des Sketchfab-Assets UID b2f053a9437946fe9b9acaa142cb3ab7 (Originalherkunft auf Spanisch)."
+    },
+    "vertebra-lombar-l3-3d": {
+      "title": "Dritter Lendenwirbel (L3) — 3D-Modell",
+      "shortTitle": "Lendenwirbel L3",
+      "description": "Dreidimensionales anatomisches Modell des dritten Lendenwirbels — L3 (Vertebra lumbalis III; Achsenskelett, unregelmäßiger Knochen, Lendenwirbelsäule) auf Sketchfab mit 17 nativen Originalmarkierungen auf Spanisch. Redaktionelle Katalogisierungsübersetzung — stellt keine ärztlich geprüfte Freigabe dar.",
+      "overview": "Digitalisiertes Präparat des dritten Lendenwirbels (L3). Originalannotationen gemäß Herkunft des Sketchfab-Assets auf Spanisch erhalten (UID 3e8712091868448999a63b288aa218b8).",
+      "reference": "Sachliche Katalogisierung des Sketchfab-Assets UID 3e8712091868448999a63b288aa218b8 (Originalherkunft auf Spanisch)."
+    },
     "cranio-humano-3d": {
       "title": "Menschlicher Schädel 3D",
       "description": "Kraniale Knochenstruktur mit wesentlichen anatomischen Landmarken für den Einstieg.",

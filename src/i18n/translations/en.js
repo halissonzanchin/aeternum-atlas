@@ -824,13 +824,15 @@ export const en = {
     "levels": {
       "basic": "Basic",
       "intermediate": "Intermediate",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "institutional": "Institutional"
     },
     "types": {
       "Sketchfab": "Sketchfab",
       "atlasNativeScan": "Sketchfab / Real 3D Model",
       "cadavericScan": "Cadaveric scan",
       "didacticModel": "Didactic model",
+      "interactive3dModel": "INTERACTIVE 3D MODEL",
       "radiology": "Radiology",
       "video": "Video",
       "course": "Course"
@@ -849,7 +851,8 @@ export const en = {
       "urogenital": "Urogenital system",
       "integumentary": "Integumentary system",
       "cardiovascular": "Cardiovascular",
-      "respiratoryCardiovascular": "Respiratory/Cardiovascular system"
+      "respiratoryCardiovascular": "Respiratory/Cardiovascular system",
+      "femaleReproductive": "Female reproductive system"
     },
     "regions": {
       "headAndNeck": "Head and neck",
@@ -857,13 +860,17 @@ export const en = {
       "viscerocranium": "Viscerocranium",
       "thorax": "Thorax",
       "abdomen": "Abdomen",
-      "cardiovascular": "Cardiovascular system"
+      "cardiovascular": "Cardiovascular system",
+      "lumbarSpine": "Lumbar vertebral column",
+      "pelvisAndPerineum": "Pelvis and perineum"
     },
     "categories": {
       "headAndNeck": "Head and neck",
       "thorax": "Thorax",
       "abdomen": "Abdomen",
-      "cardiovascular": "Cardiovascular system"
+      "cardiovascular": "Cardiovascular system",
+      "osteology": "Osteology",
+      "femaleReproductive": "Female reproductive system"
     },
     "structures": {
       "mandible": "Mandible",
@@ -999,6 +1006,20 @@ export const en = {
     "selectMarker": "Select Marker to Highlight (Spatial Focus):"
   },
   "modelData": {
+    "esterno-humano-3d": {
+      "title": "Sternum — 3D Model",
+      "shortTitle": "Sternum",
+      "description": "Three-dimensional anatomical asset of the human sternum (Sternum; axial skeleton, flat bone, thorax) hosted on Sketchfab, with 10 original native markers in Spanish. Editorial cataloging translation — does not constitute medically approved review.",
+      "overview": "Digitized cadaveric specimen of the human sternum. Original annotations preserved in Spanish per Sketchfab asset provenance (UID b2f053a9437946fe9b9acaa142cb3ab7).",
+      "reference": "Factual cataloging of Sketchfab asset UID b2f053a9437946fe9b9acaa142cb3ab7 (original provenance in Spanish)."
+    },
+    "vertebra-lombar-l3-3d": {
+      "title": "Third lumbar vertebra (L3) — 3D Model",
+      "shortTitle": "Lumbar Vertebra L3",
+      "description": "Three-dimensional anatomical asset of the third lumbar vertebra — L3 (Vertebra lumbalis III; axial skeleton, irregular bone, lumbar vertebral column) hosted on Sketchfab, with 17 original native markers in Spanish. Editorial cataloging translation — does not constitute medically approved review.",
+      "overview": "Digitized cadaveric specimen of the third lumbar vertebra (L3). Original annotations preserved in Spanish per Sketchfab asset provenance (UID 3e8712091868448999a63b288aa218b8).",
+      "reference": "Factual cataloging of Sketchfab asset UID 3e8712091868448999a63b288aa218b8 (original provenance in Spanish)."
+    },
     "cranio-humano-3d": {
       "title": "Human Skull 3D",
       "description": "Cranial bone structure with essential anatomical landmarks for initial study.",

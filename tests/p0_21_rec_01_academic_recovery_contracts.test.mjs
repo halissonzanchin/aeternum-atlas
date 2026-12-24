@@ -30,17 +30,20 @@ test("P0.21-REC.01-R1 — Contract Suite: Academic & Visual Recovery", async (t)
         institution_id: "11111111-1111-1111-1111-111111111111",
         title: "Coração Humano — Modelo Superficial 3D",
         slug: "coracao-humano-superficial",
-        sketchfab_url: "https://sketchfab.com/3d-models/corazon-humano-3d-modelo-fd61a9605f4148a9b5274463f7adbcb5",
-        embed_url: "https://sketchfab.com/models/fd61a9605f4148a9b5274463f7adbcb5/embed",
+        sketchfab_url: "https://sketchfab.com/3d-models/coracao-edicao-ii-morgue-d527b406b0dc430e888d0d016c02528a",
+        embed_url: "https://sketchfab.com/models/d527b406b0dc430e888d0d016c02528a/embed",
         status: "active",
         catalogSource: "supabase"
       }
     ];
 
+    // COR-02 FAIL-CLOSED: catálogo vazio não pode ser pré-populado por LOCAL_MODELS
+    assert.deepEqual(mergeCatalogWithLocalModels([]), [], "COR-02: mergeCatalogWithLocalModels([]) DEVE retornar [] (fail-closed)");
+
     const merged = mergeCatalogWithLocalModels(remoteModelsFromDb);
 
-    // Deve conter 3 modelos no total (2 enriquecidos do banco + 1 referência puramente local)
-    assert.equal(merged.length, 3, "Catálogo consolidado deve conter exatamente 3 modelos");
+    // Deve conter exatamente os 2 modelos autorizados retornados pelo banco (zero injeção fail-open de local_reference)
+    assert.equal(merged.length, 2, "COR-02: Catálogo consolidado deve conter exclusivamente os modelos autorizados retornados pelo banco");
 
     // Crânio deve ter o UUID original de models_3d preservado
     const cranial = merged.find(m => m.slug === "corte-sagital-cranio-humano-superficial" || m.title.includes("Crânio"));
@@ -57,10 +60,9 @@ test("P0.21-REC.01-R1 — Contract Suite: Academic & Visual Recovery", async (t)
     assert.equal(heart.id, "abb93126-c9be-4938-8eca-161f56864781", "model.id do coração DEVE ser o UUID da tabela models_3d");
     assert.equal(heart.catalogSource, "supabase", "catalogSource do coração deve ser 'supabase'");
 
-    // O terceiro modelo (Reprodutor Feminino) deve ser puramente local reference
+    // O Reprodutor Feminino NÃO pode aparecer se não foi retornado pelo banco/RLS (COR-02 FAIL-CLOSED)
     const female = merged.find(m => m.slug.includes("reprodutor-feminino") || m.title.includes("Feminino"));
-    assert.ok(female, "Modelo reprodutor feminino deve existir");
-    assert.equal(female.catalogSource, "local_reference", "Modelo não retornado pelo banco deve ser 'local_reference'");
+    assert.equal(female, undefined, "COR-02: modelo não retornado pelo banco não pode ser injetado por fallback local");
   });
 
   await t.test("REC-R1-01-B: Deduplicação entre models_3d e atlas_models preserva o UUID primário e identidades distintas", async () => {
