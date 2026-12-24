@@ -824,13 +824,15 @@ export const es = {
     "levels": {
       "basic": "Básico",
       "intermediate": "Intermedio",
-      "advanced": "Avanzado"
+      "advanced": "Avanzado",
+      "institutional": "Institucional"
     },
     "types": {
       "Sketchfab": "Sketchfab",
       "atlasNativeScan": "Sketchfab / Modelo 3D Real",
       "cadavericScan": "Escaneo cadavérico",
       "didacticModel": "Modelo didáctico",
+      "interactive3dModel": "MODELO 3D INTERACTIVO",
       "radiology": "Radiología",
       "video": "Vídeo",
       "course": "Curso"
@@ -849,7 +851,8 @@ export const es = {
       "urogenital": "Sistema urogenital",
       "integumentary": "Sistema tegumentario",
       "cardiovascular": "Cardiovascular",
-      "respiratoryCardiovascular": "Sistema respiratorio/Cardiovascular"
+      "respiratoryCardiovascular": "Sistema respiratorio/Cardiovascular",
+      "femaleReproductive": "Sistema reproductor femenino"
     },
     "regions": {
       "headAndNeck": "Cabeza y cuello",
@@ -857,13 +860,17 @@ export const es = {
       "viscerocranium": "Viscerocráneo",
       "thorax": "Tórax",
       "abdomen": "Abdomen",
-      "cardiovascular": "Sistema cardiovascular"
+      "cardiovascular": "Sistema cardiovascular",
+      "lumbarSpine": "Columna vertebral lumbar",
+      "pelvisAndPerineum": "Pelvis y perineo"
     },
     "categories": {
       "headAndNeck": "Cabeza y cuello",
       "thorax": "Tórax",
       "abdomen": "Abdomen",
-      "cardiovascular": "Sistema cardiovascular"
+      "cardiovascular": "Sistema cardiovascular",
+      "osteology": "Osteología",
+      "femaleReproductive": "Sistema reproductor femenino"
     },
     "structures": {
       "mandible": "Mandíbula",
@@ -999,6 +1006,27 @@ export const es = {
     "selectMarker": "Seleccionar Marcador para Destacar (Spatial Focus):"
   },
   "modelData": {
+    "corte-sagital-sistema-reprodutor-feminino": {
+      "title": "Corte Sagital del Sistema Reproductor Femenino — Modelo 3D",
+      "shortTitle": "Sistema Reproductor Femenino",
+      "description": "Modelo anatómico tridimensional en corte sagital del sistema reproductor femenino (pelvis y perineo), orientado al estudio de las relaciones pélvicas y la organización topográfica en el plano mediano. Descripción editorial de catalogación — no constituye revisión médica homologada.",
+      "overview": "Activo 3D en corte sagital mediano que preserva el slug histórico y los registros académicos existentes (Sketchfab UID 1c8dbfa7ba8846afa3b4ef058df36753).",
+      "reference": "Catalogación factual del activo Sketchfab UID 1c8dbfa7ba8846afa3b4ef058df36753."
+    },
+    "esterno-humano-3d": {
+      "title": "Esternón — Modelo 3D",
+      "shortTitle": "Esternón",
+      "description": "Activo anatómico tridimensional del esternón humano (Sternum; esqueleto axial, hueso plano, tórax) alojado en Sketchfab, con 10 marcadores nativos originales en español. Traducción editorial de catalogación — no constituye revisión médica homologada.",
+      "overview": "Pieza cadavérica digitalizada del esternón humano. Anotaciones originales preservadas en español según la procedencia del activo Sketchfab (UID b2f053a9437946fe9b9acaa142cb3ab7).",
+      "reference": "Catalogación factual del activo Sketchfab UID b2f053a9437946fe9b9acaa142cb3ab7 (procedencia original en español)."
+    },
+    "vertebra-lombar-l3-3d": {
+      "title": "Tercera vértebra lumbar (L3) — Modelo 3D",
+      "shortTitle": "Vértebra Lumbar L3",
+      "description": "Activo anatómico tridimensional de la tercera vértebra lumbar — L3 (Vertebra lumbalis III; esqueleto axial, hueso irregular, columna vertebral lumbar) alojado en Sketchfab, con 17 marcadores nativos originales en español. Traducción editorial de catalogación — no constituye revisión médica homologada.",
+      "overview": "Pieza cadavérica digitalizada de la tercera vértebra lumbar (L3). Anotaciones originales preservadas en español según la procedencia del activo Sketchfab (UID 3e8712091868448999a63b288aa218b8).",
+      "reference": "Catalogación factual del activo Sketchfab UID 3e8712091868448999a63b288aa218b8 (procedencia original en español)."
+    },
     "cranio-humano-3d": {
       "title": "Cráneo Humano 3D",
       "description": "Estructura ósea craneal con accidentes anatómicos esenciales para el estudio inicial.",

@@ -96,3 +96,40 @@ jobs:
           name: responsive-regression-artifacts-${{ github.sha }}
           path: ./test-artifacts/
           if-no-files-found: warn
+
+  migration-and-rls-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aeternum_migration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run isolated PG15 migration, idempotency, RLS matrix & rollback proof
+        run: bash scripts/verify-aa-3d-exp-001-migrations-pg15.sh
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: aeternum_migration_test
+          ARTIFACT_DIR: ./test-artifacts/pg15-migration-rls
+      - name: Upload PG15 Migration & RLS Verification Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pg15-migration-rls-log-${{ github.sha }}
+          path: ./test-artifacts/pg15-migration-rls/
+          if-no-files-found: warn

@@ -71,6 +71,59 @@ function isRegionIncompatible(normQuery, model) {
 }
 
 /**
+ * COR-04 / BLK-02B-01: Guardas estritas de especificidade anatômica para Esterno e Vértebra Lombar L3.
+ * Previne falsos positivos com outras vértebras (L1/L2/L4/L5, cervicais, torácicas, sacro),
+ * termos vertebrais e acidentes ósseos genéricos fora do visualizador ativo da L3,
+ * clavícula isolada e colisões cruzadas com coração/pulmão.
+ */
+function isAnatomicallyExcluded(normQuery, model, { isInActiveL3Viewer = false } = {}) {
+  if (!normQuery || !model) return false;
+  const canon = normalizeText(model.canonicalEntity || "");
+  const slug = normalizeText(model.slug || "");
+
+  const isL3Model = canon === "vertebra_lombar_l3" || slug.includes("vertebra-lombar-l3");
+  const isSternumModel = canon === "esterno" || slug.includes("esterno-humano-3d");
+  const isHeartModel = canon === "cranio" ? false : (canon === "coracao" || slug.includes("coracao-humano-superficial"));
+
+  if (isL3Model) {
+    // 1. Bloqueio explícito de outras vértebras / segmentos (inclusive dentro do visualizador da L3)
+    const otherVertebraRegex = /\b(l1|l2|l4|l5|c1|c2|c3|c4|c5|c6|c7|t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|s1|s2|s3|s4|s5|cervical|cervicais|cervicales|halswirbel|toracica|toracicas|thoracic|brustwirbel|sacro|sacral|sacrum|kreuzbein|coccix|coccyx|steissbein|atlas|axis)\b/i;
+    const hasExplicitL3 = /\b(l3|lumbalis iii|lumbar iii|lombar iii|lumbar 3|lombar 3|terceira vertebra lombar|tercera vertebra lumbar|third lumbar vertebra|dritte[rn]? lendenwirbel)\b/i.test(normQuery);
+
+    if (otherVertebraRegex.test(normQuery) && !hasExplicitL3) {
+      return true;
+    }
+
+    // 2. BLK-02B-01: Fora do visualizador ativo da L3, exigir identificação explícita de L3
+    //    para TODOS os critérios de matching (inclusive Critério B por marker.synonyms).
+    if (!isInActiveL3Viewer && !hasExplicitL3) {
+      return true;
+    }
+  }
+
+  if (isSternumModel) {
+    const hasExplicitSternum = /\b(esterno|esternon|sternum|brustbein|manubrio esternal|manubrio del esternon|manubrium sterni|angulo esternal|angulo de louis|sternal angle|apofisis xifoides|processo xifoide|xiphoid|schwertfortsatz|escotadura yugular|incisura jugular|jugular notch|escotadura clavicular|incisura clavicular)\b/i.test(normQuery);
+    // Clavícula isolada não deve resolver para o Esterno
+    if (/\b(clavicula|clavicle|schlusselbein)\b/i.test(normQuery) && !hasExplicitSternum) {
+      return true;
+    }
+    // Coração e pulmões não devem gerar associação cruzada com o Esterno
+    if (/\b(coracao|corazon|heart|herz|pulmao|pulmoes|pulmon|pulmones|lung|lungs|lunge|lungen)\b/i.test(normQuery) && !hasExplicitSternum) {
+      return true;
+    }
+  }
+
+  if (isHeartModel) {
+    const hasExplicitHeart = /\b(coracao|corazon|heart|herz|miocardio|cardiac|ventriculo|atrio|aorta|coronaria)\b/i.test(normQuery);
+    if (/\b(esterno|esternon|sternum|brustbein|manubrio|xifoide|xifoides)\b/i.test(normQuery) && !hasExplicitHeart) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Resolve de forma determinística e segura se uma consulta anatômica
  * possui vínculo comprovado com um modelo 3D do catálogo homologado.
  *
@@ -119,6 +172,13 @@ export function resolveSpatialGuidance({
     (activeModel?.id && (m.id === activeModel.id || m.slug === activeModel.slug || (m.aliases && m.aliases.includes(activeModel.slug))))
   ) || null;
 
+  const activeCanon = normalizeText(currentActiveModel?.canonicalEntity || "");
+  const activeSlug = normalizeText(currentActiveModel?.slug || "");
+  const isInActiveL3Viewer = Boolean(
+    currentActiveModel &&
+    (activeCanon === "vertebra_lombar_l3" || activeSlug.includes("vertebra-lombar-l3"))
+  );
+
   if (normQuery) {
     // -------------------------------------------------------------------------
     // CRITÉRIO B: CORRESPONDÊNCIA DE ESTRUTURA CONTIDA NO MODELO (COM MARCADOR REAL)
@@ -126,7 +186,7 @@ export function resolveSpatialGuidance({
     // associa ao modelo e seleciona o marcador exato para foco tridimensional.
     // -------------------------------------------------------------------------
     for (const model of effectiveCatalog) {
-      if (isRegionIncompatible(normQuery, model)) {
+      if (isRegionIncompatible(normQuery, model) || isAnatomicallyExcluded(normQuery, model, { isInActiveL3Viewer })) {
         continue;
       }
 
@@ -171,7 +231,7 @@ export function resolveSpatialGuidance({
     // CRITÉRIO A: CORRESPONDÊNCIA DIRETA DE ESTRUTURA (PRIMARY ENTITY)
     // -------------------------------------------------------------------------
     for (const model of effectiveCatalog) {
-      if (isRegionIncompatible(normQuery, model)) {
+      if (isRegionIncompatible(normQuery, model) || isAnatomicallyExcluded(normQuery, model, { isInActiveL3Viewer })) {
         continue;
       }
 
@@ -209,7 +269,7 @@ export function resolveSpatialGuidance({
     // -------------------------------------------------------------------------
     if (currentActiveModel) {
       // Se a pergunta menciona explicitamente outra região incompatível, aborta reuso
-      if (!isRegionIncompatible(normQuery, currentActiveModel)) {
+      if (!isRegionIncompatible(normQuery, currentActiveModel) && !isAnatomicallyExcluded(normQuery, currentActiveModel, { isInActiveL3Viewer })) {
         const isContextualQuestion = /\b(neste modelo|neste corte|nesta peca|nesta peça|aqui no 3d|o que estamos vendo|anotacoes deste corte|marcadores|gire o modelo)\b/i.test(normQuery);
         if (isContextualQuestion) {
           return {

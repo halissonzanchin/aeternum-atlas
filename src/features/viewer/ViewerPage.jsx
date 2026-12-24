@@ -69,6 +69,53 @@ function ViewerContent({ id, user, navigate, notify, onLogout }) {
   const progressState = useViewerProgress(modelState.model, user, setToast);
   const quizState = useViewerQuiz(modelState.model, user, annotationsState, setToast, []);
 
+  // COR-04: Expor marcadores reais carregados do Sketchfab e marcador ativo no ViewerContext / Atlas AI Tutor
+  const viewerMarkers = useMemo(() => {
+    const raw = annotationsState.sketchfabAnnotations || [];
+    const activeIdx = annotationsState.activeAnnotationIndex;
+    return raw.map((ann, idx) => ({
+      index: idx,
+      annotationIndex: idx,
+      id: ann?.id || ann?.uid || ann?.annotation_uid || `annotation-${idx}`,
+      name: ann?.name || ann?.title || `Marcador ${idx + 1}`,
+      title: ann?.title || ann?.name || `Marcador ${idx + 1}`,
+      description: ann?.description || ann?.content?.raw || "",
+      isActive: Number.isInteger(activeIdx) && activeIdx === idx
+    }));
+  }, [annotationsState.sketchfabAnnotations, annotationsState.activeAnnotationIndex]);
+
+  const activeMarker = useMemo(() => {
+    const activeIdx = annotationsState.activeAnnotationIndex;
+    if (!Number.isInteger(activeIdx) || activeIdx < 0) return null;
+    return viewerMarkers[activeIdx] || null;
+  }, [viewerMarkers, annotationsState.activeAnnotationIndex]);
+
+  useEffect(() => {
+    const handleSelectMarkerEvent = (event) => {
+      const detail = event?.detail || {};
+      const currentModel = modelState.model;
+      if (!currentModel) return;
+      if (
+        detail.modelId &&
+        detail.modelId !== currentModel.id &&
+        !(Array.isArray(currentModel.legacyIds) && currentModel.legacyIds.includes(detail.modelId))
+      ) {
+        return;
+      }
+      const targetIndex = detail.annotationIndex ?? detail.markerIndex;
+      if (!Number.isInteger(targetIndex) || targetIndex < 0) return;
+      setActiveMarkerId(detail.markerId || null);
+      annotationsState.setActiveAnnotationIndex(targetIndex);
+      annotationsState.setAnnotationNavigationRequest({
+        index: targetIndex,
+        source: "spatial_ai_guidance",
+        requestId: `${currentModel.id || "model"}-ai-${targetIndex}-${Date.now()}`
+      });
+    };
+    window.addEventListener("aeternum:select-marker", handleSelectMarkerEvent);
+    return () => window.removeEventListener("aeternum:select-marker", handleSelectMarkerEvent);
+  }, [modelState.model, annotationsState]);
+
   useEffect(() => {
     if (!toast) return undefined;
     const timer = window.setTimeout(() => setToast(""), 2600);
@@ -174,7 +221,9 @@ function ViewerContent({ id, user, navigate, notify, onLogout }) {
     annotations: annotationsState,
     progress: progressState,
     quiz: quizState,
-    markers: [],
+    markers: viewerMarkers,
+    activeMarker,
+    activeMarkerId,
     user,
     navigate,
     notify,

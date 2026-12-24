@@ -28,16 +28,16 @@ export const atlasStructure = [
     description: "Coluna vertebral, dorso e musculatura posterior do tronco.",
     status: "DISPONÍVEL",
     slug: "tronco",
-    subcategories: ["Coluna Vertebral", "Musculatura Dorsal"],
-    linkedModelSlugs: []
+    subcategories: ["Coluna Vertebral", "Vértebra Lombar L3", "Musculatura Dorsal"],
+    linkedModelSlugs: ["vertebra-lombar-l3-3d"]
   },
   {
     title: "Anatomia do Tórax",
     description: "Estruturas torácicas, sistema respiratório e cardiovascular.",
     status: "DISPONÍVEL",
     slug: "torax",
-    subcategories: ["Coração", "Mediastino", "Pulmões"],
-    linkedModelSlugs: ["coracao-edicao-morgue"]
+    subcategories: ["Coração", "Esterno", "Mediastino", "Pulmões"],
+    linkedModelSlugs: ["coracao-humano-superficial", "esterno-humano-3d"]
   },
   {
     title: "Anatomia de Abdômen",

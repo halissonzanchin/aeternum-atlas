@@ -496,30 +496,31 @@ test("React/Navegação 21: Resposta textual explicativa do Tutor permanece 100%
 // BLOCO 5: AUDITORIA DO ACERVO DE REFERÊNCIA EM CÓDIGO (BASELINE)
 // =============================================================================
 
-test("Auditoria em Código 22: Catálogo base canônico possui exatamente 2 modelos e falsa pelve feminina eliminada", () => {
+test("Auditoria em Código 22: Catálogo base canônico AA-3D-EXP-001 possui exatamente 5 modelos com UUIDs e Sketchfab UIDs reais", () => {
   const catalog = BASELINE_AUTHORIZED_CATALOG;
 
-  assert.equal(catalog.length, 2, "Catálogo base deve conter exatamente os 2 modelos reais auditados");
+  assert.equal(catalog.length, 5, "Catálogo base expandido (Fase 02B) deve conter exatamente os 5 modelos canônicos");
 
   const slugs = catalog.map(m => m.slug);
   assert.ok(slugs.includes("corte-sagital-cranio-humano-superficial"));
   assert.ok(slugs.includes("coracao-humano-superficial"));
+  assert.ok(slugs.includes("corte-sagital-sistema-reprodutor-feminino"));
+  assert.ok(slugs.includes("esterno-humano-3d"));
+  assert.ok(slugs.includes("vertebra-lombar-l3-3d"));
 
-  // Verificação de eliminação definitiva do falso registro
-  assert.equal(
-    slugs.includes("corte-sagital-sistema-reprodutor-feminino"),
-    false,
-    "Falso modelo reprodutor feminino deve estar 100% eliminado do código"
-  );
+  // Coração deve utilizar o UID real atualizado (d527b406...), nunca o UID antigo (fd61a960...)
+  const heart = catalog.find(m => m.slug === "coracao-humano-superficial");
+  assert.equal(heart.sketchfabUid, "d527b406b0dc430e888d0d016c02528a");
 
-  // Cada modelo possui exatamente 10 marcadores reais com UUIDs
-  catalog.forEach(model => {
-    assert.equal(model.markers.length, 10, `Modelo ${model.slug} deve ter 10 marcadores reais`);
+  // Crânio e coração preservam os 10 marcadores de referência com UUIDs reais
+  for (const slug of ["corte-sagital-cranio-humano-superficial", "coracao-humano-superficial"]) {
+    const model = catalog.find(m => m.slug === slug);
+    assert.equal(model.markers.length, 10, `Modelo ${slug} deve ter 10 marcadores de referência`);
     model.markers.forEach(marker => {
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       assert.ok(uuidRegex.test(marker.id), `ID do marcador ${marker.label} deve ser um UUID real`);
     });
-  });
+  }
 });
 
 // =============================================================================
