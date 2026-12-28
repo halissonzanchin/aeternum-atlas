@@ -14,8 +14,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 HARNESS="${ROOT_DIR}/tests/sql/verify_aa_3d_exp_001_migrations_and_rls.sql"
-MIG1="${ROOT_DIR}/supabase/migrations/20261224010000_aa_3d_exp_001_cor03_rls_hardening.sql"
-MIG2="${ROOT_DIR}/supabase/migrations/20261224020000_aa_3d_exp_001_cor02_cor06_catalog_and_annotations.sql"
+MIG1="${ROOT_DIR}/supabase/migrations/20261228165530_aa_3d_exp_001_cor03_rls_hardening.sql"
+MIG2="${ROOT_DIR}/supabase/migrations/20261228165753_aa_3d_exp_001_cor02_cor06_catalog_and_annotations.sql"
 PROMOTE="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_controlled_promotion_template.sql"
 ROLLBACK="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_cor05_nondestructive_rollback.sql"
 

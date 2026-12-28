@@ -86,7 +86,7 @@ test("AA-3D-EXP-001 FASE 02B — COR-02: Fail-closed catalog & direct route secu
 });
 
 test("AA-3D-EXP-001 FASE 02B — COR-03: RLS hardening migration", () => {
-  const migPath = path.join(rootDir, "supabase/migrations/20261224010000_aa_3d_exp_001_cor03_rls_hardening.sql");
+  const migPath = path.join(rootDir, "supabase/migrations/20261228165530_aa_3d_exp_001_cor03_rls_hardening.sql");
   const sql = fs.readFileSync(migPath, "utf8");
   assert.match(sql, /COALESCE\(status,\s*'archived'::text\)/, "models_3d deve usar COALESCE(status, 'archived') fail-closed");
   assert.match(sql, /model_annotations_select_same_institution/);
@@ -328,7 +328,7 @@ test("AA-3D-EXP-001 FASE 02B — COR-05 & COR-06: Non-destructive rollback & 27 
   assert.doesNotMatch(rbSql, /^\s*DELETE\s+FROM/im, "Rollback COR-05 proíbe DELETE destrutivo");
 
   const migSql = fs.readFileSync(
-    path.join(rootDir, "supabase/migrations/20261224020000_aa_3d_exp_001_cor02_cor06_catalog_and_annotations.sql"),
+    path.join(rootDir, "supabase/migrations/20261228165753_aa_3d_exp_001_cor02_cor06_catalog_and_annotations.sql"),
     "utf8"
   );
   const annInserts = (migSql.match(/INSERT INTO public\.model_annotations/g) || []).length;
