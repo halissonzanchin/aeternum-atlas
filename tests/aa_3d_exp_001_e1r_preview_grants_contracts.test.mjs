@@ -268,7 +268,7 @@ test("AA-3D-EXP-001 GATE 02 E1-R — Static SQL, API, vercel.json & revocation c
   );
 
   const migSql = fs.readFileSync(
-    path.join(rootDir, "supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql"),
+    path.join(rootDir, "supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql"),
     "utf8"
   );
   assert.match(migSql, /expires_at\s+timestamptz\s+NOT NULL/);
@@ -334,7 +334,7 @@ test("AEB-GOV-HOMOLOG-001 — Permanent Academic Homologation Directive & E1-R C
   const adminEscalationPattern = /\brole\s*=\s*'(?:admin|super_admin)'/i;
 
   const sqlFiles = [
-    "supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql",
+    "supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql",
     "docs/migrations/aa_3d_exp_001_e1r_grant_template.sql",
     "docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
   ];
@@ -354,7 +354,7 @@ test("AEB-GOV-HOMOLOG-001 — Permanent Academic Homologation Directive & E1-R C
 test("AA-3D-EXP-001 E1-R Remediation — MED-02, MED-03, LOW-02 & PG17 contracts", () => {
   // MED-02 & PG17: migration immutability trigger, lineage, revoke_reason CHECK, pg_catalog.sha256
   const migSql = fs.readFileSync(
-    path.join(rootDir, "supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql"),
+    path.join(rootDir, "supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql"),
     "utf8"
   );
   assert.match(migSql, /previous_grant_id\s+uuid\s+NULL\s+REFERENCES\s+public\.model_preview_grants\(id\)/);

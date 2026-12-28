@@ -19,7 +19,7 @@ MIG1="${ROOT_DIR}/supabase/migrations/20261228165530_aa_3d_exp_001_cor03_rls_har
 MIG2="${ROOT_DIR}/supabase/migrations/20261228165753_aa_3d_exp_001_cor02_cor06_catalog_and_annotations.sql"
 PROMOTE="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_controlled_promotion_template.sql"
 ROLLBACK="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_cor05_nondestructive_rollback.sql"
-MIG_E1R="${ROOT_DIR}/supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql"
+MIG_E1R="${ROOT_DIR}/supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql"
 GRANT_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_grant_template.sql"
 REVOKE_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
 

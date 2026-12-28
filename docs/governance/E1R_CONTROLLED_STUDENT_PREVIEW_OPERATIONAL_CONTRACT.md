@@ -14,7 +14,7 @@
 
 ## 1. Artefatos Normativos do Mecanismo E1-R
 
-- **Migration idempotente:** `supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql`
+- **Migration idempotente:** `supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql`
 - **Endpoint server-side (Vercel Preview only):** `api/preview-catalog.js` (excluído do rewrite SPA em `vercel.json` via `/((?!api/).*)`)
 - **Template de concessão/renovação temporária (≤ 48h, MED-02):** `docs/migrations/aa_3d_exp_001_e1r_grant_template.sql`
 - **Template de revogação individual não destrutiva:** `docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql`

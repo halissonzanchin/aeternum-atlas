@@ -17,7 +17,7 @@
 --      NEVER store either variable in Production, git, logs, or chat.
 --   3. Replace <SECRET_SHA256_HEX> below with the SHA-256 hex digest of that secret.
 --   4. Execute this template via approved administrative path AFTER applying
---      20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql.
+--      20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql.
 --   5. Safe & auditable renewal (MED-02): Step 2A closes ONLY already-expired
 --      unrevoked rows (ZERO DELETE, never touches active grants); Step 2B inserts
 --      fresh 48h rows linked via previous_grant_id to the most recent prior grant.
