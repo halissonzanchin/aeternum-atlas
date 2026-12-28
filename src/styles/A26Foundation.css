@@ -1672,28 +1672,58 @@ textarea.a26-field__control {
   }
 }
 
-/* Viewer Sketchfab — faixa de ações Aeternum 26 */
+/* Viewer Sketchfab — faixa de ações Aeternum 26 (Grid responsivo 5 colunas + doca dedicada Atlas AI) */
 .viewer-control-strip.viewer-model-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.05fr) minmax(0, 0.82fr);
+  grid-template-columns: minmax(0, 1fr) 92px;
   align-items: stretch;
-  gap: 10px;
+  gap: 0 14px;
+  width: 100%;
   margin-top: 14px;
-  padding: 10px;
-  border-radius: 28px;
+  padding: 14px 16px;
+  border-radius: 26px;
   overflow: visible;
+}
+
+.viewer-model-actions__groups {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 10px;
+  align-items: stretch;
 }
 
 .viewer-model-actions__group {
   min-width: 0;
   display: grid;
-  align-content: start;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 0;
 }
 
-.viewer-model-actions__group + .viewer-model-actions__group {
-  border-left: 1px solid rgb(218 251 248 / 0.1);
+.viewer-model-actions__group[data-action-group="model"] {
+  grid-column: 1 / -1;
+}
+
+.viewer-model-actions__group[data-action-group="study"] {
+  grid-column: 1 / span 3;
+}
+
+.viewer-model-actions__group[data-action-group="support"] {
+  position: relative;
+  grid-column: 4 / span 2;
+}
+
+.viewer-model-actions__group[data-action-group="support"]::before {
+  content: "";
+  position: absolute;
+  left: -5.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(218 251 248 / 0.12);
+  pointer-events: none;
 }
 
 .viewer-model-actions__label {
@@ -1702,8 +1732,11 @@ textarea.a26-field__control {
   font-size: 0.62rem;
   font-weight: 750;
   letter-spacing: 0.12em;
-  line-height: 1;
+  line-height: 1.1;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .viewer-shell .text-textMuted {
@@ -1712,25 +1745,65 @@ textarea.a26-field__control {
 
 .viewer-model-actions__controls {
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   align-items: stretch;
-  gap: 7px;
+  gap: 10px;
+}
+
+.viewer-model-actions__group[data-action-group="model"] .viewer-model-actions__controls {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.viewer-model-actions__group[data-action-group="study"] .viewer-model-actions__controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.viewer-model-actions__group[data-action-group="support"] .viewer-model-actions__controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.viewer-model-actions__tutor-dock {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 1px solid rgb(218 251 248 / 0.12);
+}
+
+.viewer-model-actions__tutor-label {
+  order: 2;
+  color: var(--a26-color-text-muted);
+  font-family: var(--a26-type-mono);
+  font-size: 0.58rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .viewer-model-actions .a26-button {
-  flex: 1 1 138px;
+  width: 100%;
   min-width: 0;
   min-height: 58px;
-  padding: 6px 14px;
+  height: 100%;
+  padding: 8px 12px;
   border-color: rgb(218 251 248 / 0.11);
+  border-radius: 18px;
   color: var(--a26-color-text-muted);
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
-  column-gap: 9px;
-  line-height: 1.15;
+  column-gap: 8px;
+  font-size: clamp(0.74rem, 0.8vw, 0.82rem);
+  line-height: 1.18;
   text-align: center;
+  white-space: normal;
 }
 
 /* A faixa e os cards preservam o vidro do contêiner sem a antiga placa móvel sobre o texto (Padrão Codex). */
@@ -1766,11 +1839,12 @@ textarea.a26-field__control {
 
 .viewer-model-actions .a26-button > span:last-child {
   min-width: 0;
-  min-height: 2.3em;
+  min-height: 2.35em;
   display: grid;
   place-items: center;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
   word-break: normal;
+  hyphens: auto;
   text-wrap: balance;
 }
 
@@ -1783,47 +1857,157 @@ textarea.a26-field__control {
   color: #031112;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1120px) and (min-width: 960px) {
   .viewer-control-strip.viewer-model-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) 84px;
+    gap: 0 12px;
+    padding: 12px 14px;
   }
 
-  .viewer-model-actions__group[data-action-group="support"] {
-    grid-column: 1 / -1;
-    border-top: 1px solid rgb(218 251 248 / 0.1);
-    border-left: 0;
-    padding-top: 12px;
-  }
-}
-
-@media (max-width: 760px) {
-  .viewer-control-strip.viewer-model-actions {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding: 9px;
-    border-radius: 24px;
-  }
-
-  .viewer-model-actions__group + .viewer-model-actions__group {
-    border-top: 1px solid rgb(218 251 248 / 0.1);
-    border-left: 0;
-    padding-top: 12px;
-  }
-
-  .viewer-model-actions__group[data-action-group="support"] {
-    grid-column: auto;
+  .viewer-model-actions__groups {
+    gap: 12px 8px;
   }
 
   .viewer-model-actions__controls {
-    display: grid;
+    gap: 8px;
+  }
+
+  .viewer-model-actions__group[data-action-group="support"]::before {
+    left: -4.5px;
+  }
+
+  .viewer-model-actions__tutor-dock {
+    padding-left: 10px;
+  }
+
+  .viewer-model-actions .a26-button {
+    min-height: 58px;
+    padding: 8px 9px;
+    column-gap: 6px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 959px) and (min-width: 640px) {
+  .viewer-control-strip.viewer-model-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+    border-radius: 24px;
+  }
+
+  .viewer-model-actions__groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .viewer-model-actions__group[data-action-group="model"],
+  .viewer-model-actions__group[data-action-group="study"],
+  .viewer-model-actions__group[data-action-group="support"] {
+    grid-column: 1 / -1;
+  }
+
+  .viewer-model-actions__group[data-action-group="study"],
+  .viewer-model-actions__group[data-action-group="support"] {
+    border-top: 1px solid rgb(218 251 248 / 0.1);
+    padding-top: 10px;
+  }
+
+  .viewer-model-actions__group[data-action-group="support"]::before {
+    display: none;
+  }
+
+  .viewer-model-actions__group[data-action-group="model"] .viewer-model-actions__controls {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .viewer-model-actions__group[data-action-group="model"] .viewer-model-actions__controls .a26-button:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+
+  .viewer-model-actions__group[data-action-group="model"] .viewer-model-actions__controls .a26-button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .viewer-model-actions__tutor-dock {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgb(218 251 248 / 0.1);
+  }
+
+  .viewer-model-actions__tutor-label {
+    order: 0;
+    font-size: 0.64rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .viewer-control-strip.viewer-model-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+    border-radius: 22px;
+  }
+
+  .viewer-model-actions__groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .viewer-model-actions__group[data-action-group="model"],
+  .viewer-model-actions__group[data-action-group="study"],
+  .viewer-model-actions__group[data-action-group="support"] {
+    grid-column: 1 / -1;
+  }
+
+  .viewer-model-actions__group[data-action-group="study"],
+  .viewer-model-actions__group[data-action-group="support"] {
+    border-top: 1px solid rgb(218 251 248 / 0.1);
+    padding-top: 10px;
+  }
+
+  .viewer-model-actions__group[data-action-group="support"]::before {
+    display: none;
+  }
+
+  .viewer-model-actions__group[data-action-group="model"] .viewer-model-actions__controls,
+  .viewer-model-actions__group[data-action-group="study"] .viewer-model-actions__controls,
+  .viewer-model-actions__group[data-action-group="support"] .viewer-model-actions__controls {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .viewer-model-actions__controls .a26-button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .viewer-model-actions .a26-button {
     width: 100%;
-    min-height: 56px;
-    padding: 7px 10px;
-    font-size: 0.72rem;
+    min-height: 52px;
+    padding: 8px 10px;
+    column-gap: 7px;
+    font-size: 0.74rem;
+  }
+
+  .viewer-model-actions__tutor-dock {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgb(218 251 248 / 0.1);
+  }
+
+  .viewer-model-actions__tutor-label {
+    order: 0;
+    font-size: 0.64rem;
   }
 }
 

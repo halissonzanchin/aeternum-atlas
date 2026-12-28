@@ -33,6 +33,10 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
   const holdTimerRef = useRef(null);
   const didTriggerHoldRef = useRef(false);
   const triggerRef = useRef(null);
+  const dockPointerOriginRef = useRef(null);
+  const [dockSlot, setDockSlot] = useState(null);
+  const [hasUserDragged, setHasUserDragged] = useState(false);
+  const [dockAnchorPosition, setDockAnchorPosition] = useState(null);
   
   // Study path state
   const [activeStudyPath, setActiveStudyPath] = useState(null);
@@ -62,6 +66,7 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
     position,
     viewport,
     isDragging,
+    setOrbPosition,
     consumeDragClick,
     dragHandlers
   } = useDraggableTutorOrb({
@@ -70,6 +75,46 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
     rightInset: VIEWER_TOOLBAR_INSET,
     bottomInset: VIEWER_BOTTOM_CONTROLS_INSET
   });
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+
+    const findDockSlot = () => {
+      const nextSlot = document.getElementById("atlas-viewer-tutor-dock-slot");
+      setDockSlot((prev) => (prev === nextSlot ? prev : nextSlot));
+    };
+
+    findDockSlot();
+    const observer = new MutationObserver(findDockSlot);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  const isDocked = Boolean(dockSlot && !hasUserDragged);
+
+  const syncDockAnchor = useCallback(() => {
+    if (!isDocked || !triggerRef.current) return null;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const nextAnchor = { x: rect.left, y: rect.top };
+    setDockAnchorPosition((prev) => (
+      prev && Math.abs(prev.x - nextAnchor.x) < 1 && Math.abs(prev.y - nextAnchor.y) < 1
+        ? prev
+        : nextAnchor
+    ));
+    return nextAnchor;
+  }, [isDocked]);
+
+  useEffect(() => {
+    if (!isDocked) return undefined;
+    syncDockAnchor();
+    const handleViewportChange = () => syncDockAnchor();
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, true);
+    return () => {
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange, true);
+    };
+  }, [isDocked, isOpen, syncDockAnchor]);
 
   useEffect(() => {
     const handleOpenTutorEvent = (e) => {
@@ -251,6 +296,15 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
   const orbState = isThinking ? 'thinking' : (isSiriActive || isCharging) ? 'listening' : isOpen ? 'focus' : 'idle';
 
   const handlePointerDown = (e) => {
+    if (isDocked && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const origin = { x: rect.left, y: rect.top };
+      setOrbPosition(origin);
+      setDockAnchorPosition(origin);
+      dockPointerOriginRef.current = { x: e.clientX, y: e.clientY };
+    } else {
+      dockPointerOriginRef.current = null;
+    }
     dragHandlers.onPointerDown?.(e);
     didTriggerHoldRef.current = false;
     setIsCharging(true);
@@ -277,6 +331,7 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
 
   const handlePointerUpOrLeave = (e) => {
     if (e?.type === "pointerup") {
+      dockPointerOriginRef.current = null;
       dragHandlers.onPointerUp?.(e);
     }
     if (holdTimerRef.current) {
@@ -287,6 +342,16 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
   };
 
   const handlePointerMove = (e) => {
+    if (isDocked && dockPointerOriginRef.current) {
+      const distance = Math.hypot(
+        e.clientX - dockPointerOriginRef.current.x,
+        e.clientY - dockPointerOriginRef.current.y
+      );
+      if (distance > 5) {
+        dockPointerOriginRef.current = null;
+        setHasUserDragged(true);
+      }
+    }
     dragHandlers.onPointerMove?.(e);
     if (isDragging && holdTimerRef.current) {
       clearTimeout(holdTimerRef.current);
@@ -308,6 +373,9 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
       return;
     }
 
+    if (isDocked) {
+      syncDockAnchor();
+    }
     setIsOpen((open) => !open);
   };
 
@@ -334,155 +402,165 @@ export default function AtlasAIViewerPanel({ isSketchfabMode }) {
 
   if (typeof document === 'undefined') return null;
 
-  const panelStyle = getTutorPanelStyle(position, viewport, {
+  const effectivePosition = isDocked && dockAnchorPosition ? dockAnchorPosition : position;
+  const panelStyle = getTutorPanelStyle(effectivePosition, viewport, {
     orbSize: VIEWER_TUTOR_ORB_SIZE,
     width: 460,
     maxHeight: 760,
     panelMode
   });
-  const panelMorphStyle = getTutorPanelMorphStyle(panelStyle, position, {
+  const panelMorphStyle = getTutorPanelMorphStyle(panelStyle, effectivePosition, {
     orbSize: VIEWER_TUTOR_ORB_SIZE
   });
 
-  return createPortal(
-    <>
-      <AeternumSiriScreenOverlay
-        active={isSiriActive}
-        state={orbState}
-        context={{
-          source: "viewer-3d",
-          model,
-          activeStructure,
-          markers,
-          markerOpen,
-          routeContext
-        }}
-        onDeactivate={() => setIsSiriActive(false)}
-      />
+  const orbControl = (
+    <button
+      ref={triggerRef}
+      type="button"
+      className={`atlas-viewer-ai-orb-control aog-morph-source${isDocked ? " is-docked" : ""}${isOpen ? " is-open" : ""}${isDragging ? " is-dragging" : ""}${isSiriActive ? " is-siri-active" : ""}`}
+      style={isDocked ? undefined : {
+        top: position.y,
+        left: position.x
+      }}
+      aria-label={`${getTutorI18nText(language, "viewerAriaLabel")} (${activeIdentity.name})`}
+      aria-expanded={isOpen}
+      aria-controls="atlas-viewer-ai-panel"
+      title={`${getTutorI18nText(language, "systemTitle")} • ${activeIdentity.name}`}
+      onClick={handleOrbClick}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUpOrLeave}
+      onPointerLeave={handlePointerUpOrLeave}
+      onPointerCancel={handlePointerUpOrLeave}
+    >
+      {isCharging && <div className="a26-tutor-charging-aura" aria-hidden="true" />}
+      <div className={isSiriActive ? "a26-orb--vibrating" : ""}>
+        <AtlasAIOrb
+          state={orbState}
+          size="md"
+        />
+      </div>
+    </button>
+  );
 
-      {showConfetti && (
-        <div className="celebration-container">
-          {[...Array(50)].map((_, i) => (
-            <div 
-              key={i} 
-              className={`aeternum-confetti ${Math.random() > 0.5 ? 'gold' : ''} ${Math.random() > 0.7 ? 'blue' : ''} ${Math.random() > 0.5 ? 'circle' : ''}`}
-              style={{
-                left: `${Math.random() * 100}vw`,
-                animationDelay: `${Math.random() * 0.5}s`,
-                transform: `scale(${Math.random() * 0.5 + 0.5})`
+  return (
+    <>
+      {createPortal(
+        <>
+          <AeternumSiriScreenOverlay
+            active={isSiriActive}
+            state={orbState}
+            context={{
+              source: "viewer-3d",
+              model,
+              activeStructure,
+              markers,
+              markerOpen,
+              routeContext
+            }}
+            onDeactivate={() => setIsSiriActive(false)}
+          />
+
+          {showConfetti && (
+            <div className="celebration-container">
+              {[...Array(50)].map((_, i) => (
+                <div
+                  key={i}
+                  className={`aeternum-confetti ${Math.random() > 0.5 ? 'gold' : ''} ${Math.random() > 0.7 ? 'blue' : ''} ${Math.random() > 0.5 ? 'circle' : ''}`}
+                  style={{
+                    left: `${Math.random() * 100}vw`,
+                    animationDelay: `${Math.random() * 0.5}s`,
+                    transform: `scale(${Math.random() * 0.5 + 0.5})`
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {isOpen && !isSiriActive ? <div className="aog-focus-dimmer aog-focus-dimmer--viewer" aria-hidden="true" onClick={handleClose} /> : null}
+
+          {isOpen && !isSiriActive && (
+            <A26Surface
+              as="section"
+              id="atlas-viewer-ai-panel"
+              className={`upe-ai-panel upe-ai-panel--positioned atlas-viewer-ai-panel aog-morph-panel ${panelMode === "expanded" ? "is-expanded" : ""}`}
+              material="substantial"
+              tone="teal"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="atlas-viewer-ai-title"
+              style={panelMorphStyle}
+            >
+              <header className="upe-ai-panel__header">
+                <AtlasAIOrb state={orbState} size="sm" />
+                <div>
+                  <span className="upe-ai-panel__eyebrow">{t("tutor.contextualAssistance", { defaultValue: getTutorI18nText(language, "contextualAssistance") })}</span>
+                  <h2 id="atlas-viewer-ai-title">{getTutorI18nText(language, "systemTitle")} • {activeIdentity.name}</h2>
+                  <p>{isThinking ? t("tutor.analyzingQuestion", { defaultValue: getTutorI18nText(language, "analyzingQuestion") }) : t("tutor.synchronizedConversation", { defaultValue: getTutorI18nText(language, "synchronizedConversation") })}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <A26IconButton
+                    className="upe-ai-panel__close text-textMuted hover:text-amber-300 transition-colors"
+                    label={panelMode === "expanded" ? t("tutor.compactMode", { defaultValue: getTutorI18nText(language, "compactMode") }) : t("tutor.expandedMode", { defaultValue: getTutorI18nText(language, "expandedMode") })}
+                    icon={panelMode === "expanded" ? "minimize" : "maximize"}
+                    onClick={() => setPanelMode((prev) => (prev === "expanded" ? "compact" : "expanded"))}
+                  />
+                  <A26IconButton
+                    className="upe-ai-panel__close"
+                    label={t("tutor.close", { defaultValue: getTutorI18nText(language, "closeLabel") })}
+                    icon="close"
+                    onClick={handleClose}
+                  />
+                </div>
+              </header>
+
+              <AtlasAIConversation
+                contextLabel={getTutorI18nText(language, "viewerModelStudy")}
+                contextTitle={currentStructure}
+                contextPrompt={isSketchfabMode
+                  ? getTutorI18nText(language, "viewerPromptSketchfab")
+                  : getTutorI18nText(language, "viewerPromptNative")}
+                messages={messages}
+                isThinking={isThinking}
+                draft={draft}
+                setDraft={setDraft}
+                onSend={handleSendMessage}
+                quickQuestions={quickQuestions}
+                onAction={handleActionClick}
+                resolveActionLabel={(actionId) => {
+                  const action = actionDictionary[actionId];
+                  return action && !action.autoExecute ? action.label : null;
+                }}
+                placeholder={getTutorI18nText(language, "viewerPlaceholder")}
+              />
+            </A26Surface>
+          )}
+
+          {toolModalType && (
+            <NotebookLMToolModal
+              toolType={toolModalType}
+              currentStructure={currentStructure}
+              onClose={() => setToolModalType(null)}
+              onGenerate={(prompt) => {
+                setToolModalType(null);
+                setPanelMode("expanded");
+                handleSendMessage(prompt);
               }}
             />
-          ))}
-        </div>
+          )}
+
+          {isDragging ? (
+            <div
+              className="upe-ai-orb-drag-surface atlas-viewer-ai-orb-drag-surface"
+              aria-hidden="true"
+            />
+          ) : null}
+
+          {!isDocked ? orbControl : null}
+        </>,
+        document.body
       )}
-
-      {isOpen && !isSiriActive ? <div className="aog-focus-dimmer aog-focus-dimmer--viewer" aria-hidden="true" onClick={handleClose} /> : null}
-
-      {isOpen && !isSiriActive && (
-        <A26Surface
-          as="section"
-          id="atlas-viewer-ai-panel"
-          className={`upe-ai-panel upe-ai-panel--positioned atlas-viewer-ai-panel aog-morph-panel ${panelMode === "expanded" ? "is-expanded" : ""}`}
-          material="substantial"
-          tone="teal"
-          role="dialog"
-          aria-modal="false"
-          aria-labelledby="atlas-viewer-ai-title"
-          style={panelMorphStyle}
-        >
-          <header className="upe-ai-panel__header">
-            <AtlasAIOrb state={orbState} size="sm" />
-            <div>
-              <span className="upe-ai-panel__eyebrow">{t("tutor.contextualAssistance", { defaultValue: getTutorI18nText(language, "contextualAssistance") })}</span>
-              <h2 id="atlas-viewer-ai-title">{getTutorI18nText(language, "systemTitle")} • {activeIdentity.name}</h2>
-              <p>{isThinking ? t("tutor.analyzingQuestion", { defaultValue: getTutorI18nText(language, "analyzingQuestion") }) : t("tutor.synchronizedConversation", { defaultValue: getTutorI18nText(language, "synchronizedConversation") })}</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <A26IconButton
-                className="upe-ai-panel__close text-textMuted hover:text-amber-300 transition-colors"
-                label={panelMode === "expanded" ? t("tutor.compactMode", { defaultValue: getTutorI18nText(language, "compactMode") }) : t("tutor.expandedMode", { defaultValue: getTutorI18nText(language, "expandedMode") })}
-                icon={panelMode === "expanded" ? "minimize" : "maximize"}
-                onClick={() => setPanelMode((prev) => (prev === "expanded" ? "compact" : "expanded"))}
-              />
-              <A26IconButton
-                className="upe-ai-panel__close"
-                label={t("tutor.close", { defaultValue: getTutorI18nText(language, "closeLabel") })}
-                icon="close"
-                onClick={handleClose}
-              />
-            </div>
-          </header>
-
-          <AtlasAIConversation
-            contextLabel={getTutorI18nText(language, "viewerModelStudy")}
-            contextTitle={currentStructure}
-            contextPrompt={isSketchfabMode
-              ? getTutorI18nText(language, "viewerPromptSketchfab")
-              : getTutorI18nText(language, "viewerPromptNative")}
-            messages={messages}
-            isThinking={isThinking}
-            draft={draft}
-            setDraft={setDraft}
-            onSend={handleSendMessage}
-            quickQuestions={quickQuestions}
-            onAction={handleActionClick}
-            resolveActionLabel={(actionId) => {
-              const action = actionDictionary[actionId];
-              return action && !action.autoExecute ? action.label : null;
-            }}
-            placeholder={getTutorI18nText(language, "viewerPlaceholder")}
-          />
-        </A26Surface>
-      )}
-
-      {toolModalType && (
-        <NotebookLMToolModal
-          toolType={toolModalType}
-          currentStructure={currentStructure}
-          onClose={() => setToolModalType(null)}
-          onGenerate={(prompt) => {
-            setToolModalType(null);
-            setPanelMode("expanded");
-            handleSendMessage(prompt);
-          }}
-        />
-      )}
-
-      {isDragging ? (
-        <div
-          className="upe-ai-orb-drag-surface atlas-viewer-ai-orb-drag-surface"
-          aria-hidden="true"
-        />
-      ) : null}
-
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`atlas-viewer-ai-orb-control aog-morph-source${isOpen ? " is-open" : ""}${isDragging ? " is-dragging" : ""}${isSiriActive ? " is-siri-active" : ""}`}
-        style={{
-          top: position.y,
-          left: position.x
-        }}
-        aria-label={`${getTutorI18nText(language, "viewerAriaLabel")} (${activeIdentity.name})`}
-        aria-expanded={isOpen}
-        aria-controls="atlas-viewer-ai-panel"
-        title={`${getTutorI18nText(language, "systemTitle")} • ${activeIdentity.name}`}
-        onClick={handleOrbClick}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUpOrLeave}
-        onPointerLeave={handlePointerUpOrLeave}
-        onPointerCancel={handlePointerUpOrLeave}
-      >
-        {isCharging && <div className="a26-tutor-charging-aura" aria-hidden="true" />}
-        <div className={isSiriActive ? "a26-orb--vibrating" : ""}>
-          <AtlasAIOrb
-            state={orbState}
-            size="md"
-          />
-        </div>
-      </button>
-    </>,
-    document.body
+      {isDocked ? createPortal(orbControl, dockSlot) : null}
+    </>
   );
 }

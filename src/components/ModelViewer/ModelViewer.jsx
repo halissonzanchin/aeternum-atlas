@@ -198,35 +198,45 @@ export default function ModelViewer({
         className="viewer-control-strip viewer-model-actions"
         aria-label={t("viewer.actionGroups.label")}
       >
-        {actionGroups.map(group => {
-          const groupActions = actions.filter(item => item.group === group.id);
-          if (!groupActions.length) return null;
+        <div className="viewer-model-actions__groups">
+          {actionGroups.map(group => {
+            const groupActions = actions.filter(item => item.group === group.id);
+            if (!groupActions.length) return null;
 
-          return (
-            <div className="viewer-model-actions__group" data-action-group={group.id} key={group.id}>
-              <span className="viewer-model-actions__label">{group.label}</span>
-              <div className="viewer-model-actions__controls">
-                {groupActions.map(({ action, labelKey, icon, variant }) => {
-                  const pressed = isActionPressed(action);
-                  return (
-                    <A26Button
-                      key={action}
-                      variant={pressed ? "primary" : (variant || "ghost")}
-                      className={actionStateClass(action)}
-                      data-viewer-action={action}
-                      aria-pressed={pressed}
-                      onClick={() => onViewerAction(action)}
-                      aria-label={t(labelKey)}
-                      icon={<LineIcon name={icon} className="h-4 w-4" filled={isActionIconFilled(action)} />}
-                    >
-                      {t(labelKey)}
-                    </A26Button>
-                  );
-                })}
+            return (
+              <div className="viewer-model-actions__group" data-action-group={group.id} key={group.id}>
+                <span className="viewer-model-actions__label">{group.label}</span>
+                <div className="viewer-model-actions__controls">
+                  {groupActions.map(({ action, labelKey, icon, variant }) => {
+                    const pressed = isActionPressed(action);
+                    return (
+                      <A26Button
+                        key={action}
+                        variant={pressed ? "primary" : (variant || "ghost")}
+                        className={actionStateClass(action)}
+                        data-viewer-action={action}
+                        aria-pressed={pressed}
+                        onClick={() => onViewerAction(action)}
+                        aria-label={t(labelKey)}
+                        icon={<LineIcon name={icon} className="h-4 w-4" filled={isActionIconFilled(action)} />}
+                      >
+                        {t(labelKey)}
+                      </A26Button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        <div
+          className="viewer-model-actions__tutor-dock"
+          id="atlas-viewer-tutor-dock-slot"
+          data-tutor-dock="viewer-actions"
+        >
+          <span className="viewer-model-actions__tutor-label">ATLAS AI</span>
+        </div>
       </A26Surface>
 
     </section>
