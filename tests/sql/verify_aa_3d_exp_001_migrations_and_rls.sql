@@ -905,7 +905,11 @@ INNER JOIN public.models_3d m ON m.institution_id = u.institution_id
 LEFT JOIN LATERAL (
   SELECT pg.id FROM public.model_preview_grants pg
   WHERE pg.user_id = u.id AND pg.model_id = m.id
-  ORDER BY pg.created_at DESC, pg.id DESC
+  ORDER BY COALESCE(pg.revoked_reason = 'EXPIRED_SUPERSEDED_BY_RENEWAL', false) DESC,
+           pg.revoked_at DESC NULLS LAST,
+           pg.expires_at DESC,
+           pg.created_at DESC,
+           pg.id DESC
   LIMIT 1
 ) prev ON true
 WHERE u.email = 'halissonzanchin@aeternumatlas.com'
