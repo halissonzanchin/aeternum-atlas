@@ -2,6 +2,11 @@
 -- AA-3D-EXP-001 — GATE 02 E1-R: Controlled Grant Template (48h max)
 -- File: docs/migrations/aa_3d_exp_001_e1r_grant_template.sql
 -- Status: TEMPLATE_ONLY — NOT APPLIED (requires explicit executive approval)
+-- Governance: docs/governance/AEB-GOV-HOMOLOG-001_PERMANENT_ACADEMIC_HOMOLOGATION_DIRECTIVE.md
+--             halissonzanchin@aeternumatlas.com is a PERMANENT institutional student
+--             account (NEVER reset, delete, replace, or alter public.users, role,
+--             profile, favorites, progress, or academic history). ONLY the
+--             model_preview_grants rows created below are temporary (48h max).
 -- =============================================================================
 -- Instructions:
 --   1. Generate a cryptographically random secret (>= 32 bytes / 64 hex chars).

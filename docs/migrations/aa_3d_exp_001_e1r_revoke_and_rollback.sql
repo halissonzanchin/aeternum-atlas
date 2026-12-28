@@ -2,6 +2,10 @@
 -- AA-3D-EXP-001 — GATE 02 E1-R: Individual Revocation & Non-Destructive Rollback
 -- File: docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql
 -- Status: TEMPLATE_ONLY — ZERO DELETE, SCOPED TO OPERATION AA-3D-EXP-001-GATE02-E1R
+-- Governance: AEB-GOV-HOMOLOG-001 — revoking these 2 temporary grants NEVER
+--             deactivates, resets, deletes, or modifies halissonzanchin@aeternumatlas.com
+--             or any academic progress, favorites, or history; the account remains
+--             permanently active.
 -- =============================================================================
 -- Guarantees:
 --   - Revokes ONLY the 2 specific grants created for halissonzanchin@aeternumatlas.com

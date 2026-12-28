@@ -218,3 +218,65 @@ test("AA-3D-EXP-001 GATE 02 E1-R — Static SQL, API, vercel.json & revocation c
   assert.match(revokeSql, /u\.email\s*=\s*'halissonzanchin@aeternumatlas\.com'/);
   assert.match(revokeSql, /g\.granted_reason\s*=\s*'AA-3D-EXP-001-GATE02-E1R'/);
 });
+
+test("AEB-GOV-HOMOLOG-001 — Permanent Academic Homologation Directive & E1-R Contract Invariants", () => {
+  const directivePath = path.join(
+    rootDir,
+    "docs/governance/AEB-GOV-HOMOLOG-001_PERMANENT_ACADEMIC_HOMOLOGATION_DIRECTIVE.md"
+  );
+  const contractPath = path.join(
+    rootDir,
+    "docs/governance/E1R_CONTROLLED_STUDENT_PREVIEW_OPERATIONAL_CONTRACT.md"
+  );
+  assert.equal(fs.existsSync(directivePath), true, "Canonical AEB-GOV-HOMOLOG-001 directive must exist");
+  assert.equal(fs.existsSync(contractPath), true, "Canonical E1-R operational contract must exist");
+
+  const directive = fs.readFileSync(directivePath, "utf8");
+  const contract = fs.readFileSync(contractPath, "utf8");
+
+  for (const doc of [directive, contract]) {
+    assert.match(doc, /AEB-GOV-HOMOLOG-001/);
+    assert.match(doc, /halissonzanchin@aeternumatlas\.com/);
+    assert.match(doc, /student/i);
+    assert.match(doc, /permanente/i);
+    assert.match(doc, /tempor[aá]ri/i);
+    assert.match(doc, /RLS/);
+    assert.match(doc, /Session Guard/);
+    assert.match(doc, /isolamento institucional/i);
+  }
+
+  assert.match(directive, /resets?,?\s*exclus[oõ]es/i);
+  assert.match(directive, /hist[oó]rico acad[eê]mico/i);
+  assert.match(directive, /contas espelho/i);
+  assert.match(directive, /privil[eé]gios administrativos/i);
+  assert.match(directive, /frente independente/i);
+  for (const stepNum of ["1.", "2.", "3.", "4.", "5.", "6.", "7."]) {
+    assert.equal(directive.includes(`${stepNum} **`), true, `7-step release flow missing step ${stepNum}`);
+  }
+
+  assert.match(contract, /S01/);
+  assert.match(contract, /S08/);
+  assert.match(contract, /48\s*h/i);
+  assert.match(contract, /ZERO DELETE/);
+
+  const protectedTablesPattern =
+    /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+(?:public\.|auth\.)?(?:users|viewer_learning_sessions|viewer_learning_events|user_favorites|study_sessions|quiz_attempts|flashcard_reviews)\b/i;
+  const adminEscalationPattern = /\brole\s*=\s*'(?:admin|super_admin)'/i;
+
+  const sqlFiles = [
+    "supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql",
+    "docs/migrations/aa_3d_exp_001_e1r_grant_template.sql",
+    "docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
+  ];
+  for (const relPath of sqlFiles) {
+    const sql = fs.readFileSync(path.join(rootDir, relPath), "utf8");
+    const sqlWithoutComments = sql.replace(/--.*$/gm, "");
+    assert.doesNotMatch(sqlWithoutComments, protectedTablesPattern, `${relPath} MUST NOT mutate users or academic history`);
+    assert.doesNotMatch(sqlWithoutComments, adminEscalationPattern, `${relPath} MUST NOT elevate role to admin/super_admin`);
+  }
+
+  const grantSql = fs.readFileSync(path.join(rootDir, "docs/migrations/aa_3d_exp_001_e1r_grant_template.sql"), "utf8");
+  const revokeSql = fs.readFileSync(path.join(rootDir, "docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"), "utf8");
+  assert.match(grantSql, /AEB-GOV-HOMOLOG-001/);
+  assert.match(revokeSql, /AEB-GOV-HOMOLOG-001/);
+});
