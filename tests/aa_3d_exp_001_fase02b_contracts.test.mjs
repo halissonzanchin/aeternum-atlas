@@ -408,7 +408,8 @@ test("AA-3D-EXP-001 FASE 02B-R1 — i18n completo (PT/ES/EN/DE), limpeza de cach
 
     const ciYaml = fs.readFileSync(path.join(rootDir, ".github/workflows/aeternum-26-ci.yml"), "utf8");
     assert.match(ciYaml, /migration-and-rls-verification:/);
-    assert.match(ciYaml, /image:\s*postgres:15/);
+    assert.match(ciYaml, /pg_version:\s*\["15",\s*"17"\]/);
+    assert.match(ciYaml, /image:\s*postgres:\$\{\{\s*matrix\.pg_version\s*\}\}/);
     assert.match(ciYaml, /verify-aa-3d-exp-001-migrations-pg15\.sh/);
 
     assert.equal(

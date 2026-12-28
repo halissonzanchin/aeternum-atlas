@@ -8,6 +8,7 @@ PGHOST="${PGHOST:-127.0.0.1}"
 PGPORT="${PGPORT:-5432}"
 PGUSER="${PGUSER:-postgres}"
 PGDATABASE="${PGDATABASE:-aeternum_migration_test}"
+PG_VERSION_TAG="${PG_VERSION_TAG:-15}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,9 +20,10 @@ MIG2="${ROOT_DIR}/supabase/migrations/20261228165753_aa_3d_exp_001_cor02_cor06_c
 PROMOTE="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_controlled_promotion_template.sql"
 ROLLBACK="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_cor05_nondestructive_rollback.sql"
 MIG_E1R="${ROOT_DIR}/supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql"
+GRANT_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_grant_template.sql"
 REVOKE_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
 
-OUT_LOG="${ARTIFACT_DIR:-${ROOT_DIR}/test-artifacts/pg15-migration-rls}/pg15_ci_verification.log"
+OUT_LOG="${ARTIFACT_DIR:-${ROOT_DIR}/test-artifacts/pg${PG_VERSION_TAG}-migration-rls}/pg${PG_VERSION_TAG}_ci_verification.log"
 mkdir -p "$(dirname "${OUT_LOG}")"
 
 log_step() {
@@ -36,11 +38,11 @@ run_psql() {
 : > "${OUT_LOG}"
 log_step "0. PostgreSQL version & zero-DELETE static check"
 psql -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 -c "SELECT version();" 2>&1 | tee -a "${OUT_LOG}"
-if grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK}" || grep -Eiq '^\s*DELETE\s+FROM' "${REVOKE_E1R}"; then
-  echo "FAIL: Destructive DELETE found in rollback/revoke templates" | tee -a "${OUT_LOG}"
+if grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK}" || grep -Eiq '^\s*DELETE\s+FROM' "${REVOKE_E1R}" || grep -Eiq '^\s*DELETE\s+FROM' "${GRANT_E1R}"; then
+  echo "FAIL: Destructive DELETE found in rollback/grant/revoke templates" | tee -a "${OUT_LOG}"
   exit 1
 fi
-echo "PASS: Zero DELETE statements in rollback and E1-R revoke templates." | tee -a "${OUT_LOG}"
+echo "PASS: Zero DELETE statements in rollback, E1-R grant and E1-R revoke templates." | tee -a "${OUT_LOG}"
 
 log_step "1. Setup isolated production-mirrored schema, SECURITY DEFINER functions & 8 personas"
 run_psql -v phase=setup -f "${HARNESS}"
@@ -81,4 +83,4 @@ run_psql -v phase=assert_phase_d_e1r -f "${HARNESS}"
 log_step "12. Execute actual E1-R revoke template (static + execution idempotency)"
 run_psql -f "${REVOKE_E1R}"
 
-log_step "ALL AA-3D-EXP-001 PG15 MIGRATION, IDEMPOTENCY, RLS, ROLLBACK & E1-R CHECKS PASSED"
+log_step "ALL AA-3D-EXP-001 PG${PG_VERSION_TAG} MIGRATION, IDEMPOTENCY, RLS, ROLLBACK & E1-R CHECKS PASSED"

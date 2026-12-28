@@ -1,8 +1,12 @@
 // AA-3D-EXP-001 — GATE 02 E1-R: Server-Side Preview Catalog Endpoint
 // Security invariants:
-//   - Runs ONLY when platform-managed process.env.VERCEL_ENV === "preview"
+//   - Runs ONLY when platform-managed process.env.VERCEL_ENV === "preview",
+//     process.env.VERCEL_GIT_COMMIT_REF is explicitly listed in server-only
+//     ATLAS_PREVIEW_ALLOWED_BRANCHES (exact names, no wildcards),
 //     AND ATLAS_PREVIEW_ATTESTATION_SECRET (>= 32 chars) is present server-side.
-//   - NEVER trusts client headers (x-vercel-env, x-preview-grant, etc.) or query flags.
+//   - NEVER trusts client headers (x-vercel-env, x-vercel-git-commit-ref,
+//     x-preview-grant, etc.) or query flags.
+//   - Emits defensive anti-cache & security headers on every response.
 //   - Operates strictly with anon key + caller JWT (zero privileged admin credentials).
 //   - Forwards the caller's own Bearer JWT + anon key to read-only SECURITY DEFINER RPCs
 //     so Session Guard, institution isolation, and individual 48h grant checks remain
@@ -15,8 +19,35 @@ const BEARER_JWT_REGEX = /^Bearer\s+[A-Za-z0-9._-]{20,}$/;
 function sendJson(res, statusCode, body) {
   res.statusCode = statusCode;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store, private");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Vary", "Authorization");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   res.end(JSON.stringify(body));
+}
+
+function isAuthorizedPreviewBranch(env) {
+  const gitBranch = String(env.VERCEL_GIT_COMMIT_REF || "").trim();
+  const rawAllowed = String(env.ATLAS_PREVIEW_ALLOWED_BRANCHES || "").trim();
+  if (!gitBranch || !rawAllowed) {
+    return false;
+  }
+  const allowedBranches = rawAllowed
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (allowedBranches.length === 0) {
+    return false;
+  }
+  // Reject wildcard entries fail-closed so branch scoping stays exact.
+  if (allowedBranches.some((entry) => entry.includes("*"))) {
+    return false;
+  }
+  return allowedBranches.includes(gitBranch);
 }
 
 function getQueryParam(req, name) {
@@ -52,6 +83,14 @@ export function createPreviewCatalogHandler({ env = process.env, fetchImpl = fet
     ) {
       return sendJson(res, 403, {
         error: "PREVIEW_ENVIRONMENT_REQUIRED",
+        models: [],
+        annotations: []
+      });
+    }
+
+    if (!isAuthorizedPreviewBranch(env)) {
+      return sendJson(res, 403, {
+        error: "PREVIEW_BRANCH_NOT_AUTHORIZED",
         models: [],
         annotations: []
       });

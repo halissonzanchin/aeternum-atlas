@@ -52,9 +52,30 @@ CREATE TABLE IF NOT EXISTS public.model_preview_grants (
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz NULL,
   revoked_reason text NULL,
+  previous_grant_id uuid NULL REFERENCES public.model_preview_grants(id),
   CONSTRAINT model_preview_grants_expiry_required_max_48h
-    CHECK (expires_at > created_at AND expires_at <= created_at + interval '48 hours')
+    CHECK (expires_at > created_at AND expires_at <= created_at + interval '48 hours'),
+  CONSTRAINT model_preview_grants_revoke_reason_required
+    CHECK (revoked_at IS NULL OR length(trim(COALESCE(revoked_reason, ''))) > 0)
 );
+
+-- Idempotent column & constraint alignment for environments created before MED-02
+ALTER TABLE public.model_preview_grants
+  ADD COLUMN IF NOT EXISTS previous_grant_id uuid NULL REFERENCES public.model_preview_grants(id);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'model_preview_grants_revoke_reason_required'
+      AND conrelid = 'public.model_preview_grants'::regclass
+  ) THEN
+    ALTER TABLE public.model_preview_grants
+      ADD CONSTRAINT model_preview_grants_revoke_reason_required
+      CHECK (revoked_at IS NULL OR length(trim(COALESCE(revoked_reason, ''))) > 0);
+  END IF;
+END
+$$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS model_preview_grants_active_user_model_uidx
   ON public.model_preview_grants (user_id, model_id)
@@ -63,6 +84,51 @@ CREATE UNIQUE INDEX IF NOT EXISTS model_preview_grants_active_user_model_uidx
 CREATE INDEX IF NOT EXISTS model_preview_grants_lookup_idx
   ON public.model_preview_grants (user_id, institution_id, model_id)
   WHERE revoked_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS model_preview_grants_prev_idx
+  ON public.model_preview_grants (previous_grant_id)
+  WHERE previous_grant_id IS NOT NULL;
+
+-- Audit immutability guard (MED-02): grant fields are immutable and revocation is one-way.
+CREATE OR REPLACE FUNCTION public.guard_model_preview_grants_audit_immutability()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.user_id IS DISTINCT FROM OLD.user_id
+     OR NEW.institution_id IS DISTINCT FROM OLD.institution_id
+     OR NEW.model_id IS DISTINCT FROM OLD.model_id
+     OR NEW.granted_reason IS DISTINCT FROM OLD.granted_reason
+     OR NEW.granted_by IS DISTINCT FROM OLD.granted_by
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
+     OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+     OR NEW.previous_grant_id IS DISTINCT FROM OLD.previous_grant_id THEN
+    RAISE EXCEPTION 'model_preview_grants audit columns are immutable (use safe renewal creating a new row)';
+  END IF;
+
+  IF OLD.revoked_at IS NOT NULL THEN
+    RAISE EXCEPTION 'model_preview_grants cannot un-revoke or modify an already revoked grant';
+  END IF;
+
+  IF NEW.revoked_at IS NULL THEN
+    RAISE EXCEPTION 'model_preview_grants only permits one-way revocation transition (NULL -> non-NULL)';
+  END IF;
+
+  IF length(trim(COALESCE(NEW.revoked_reason, ''))) = 0 THEN
+    RAISE EXCEPTION 'model_preview_grants requires a non-empty revoked_reason when revoking';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_model_preview_grants_audit_immutability ON public.model_preview_grants;
+CREATE TRIGGER trg_model_preview_grants_audit_immutability
+  BEFORE UPDATE ON public.model_preview_grants
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_model_preview_grants_audit_immutability();
 
 -- Least privilege: zero INSERT/UPDATE/DELETE grants to anon or authenticated
 REVOKE ALL ON TABLE public.model_preview_grants FROM PUBLIC, anon, authenticated;
@@ -137,7 +203,7 @@ BEGIN
     RETURN;
   END IF;
 
-  v_hash := encode(sha256(convert_to(p_env_attestation, 'UTF8')), 'hex');
+  v_hash := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_env_attestation, 'UTF8')), 'hex');
 
   IF NOT EXISTS (
     SELECT 1
@@ -212,7 +278,7 @@ BEGIN
     RETURN;
   END IF;
 
-  v_hash := encode(sha256(convert_to(p_env_attestation, 'UTF8')), 'hex');
+  v_hash := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_env_attestation, 'UTF8')), 'hex');
 
   IF NOT EXISTS (
     SELECT 1

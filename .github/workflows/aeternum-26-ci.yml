@@ -100,9 +100,13 @@ jobs:
   migration-and-rls-verification:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        pg_version: ["15", "17"]
     services:
       postgres:
-        image: postgres:15
+        image: postgres:${{ matrix.pg_version }}
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: aeternum_migration_test
@@ -117,7 +121,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Run isolated PG15 migration, idempotency, RLS matrix & rollback proof
+      - name: Run isolated PG${{ matrix.pg_version }} migration, idempotency, RLS matrix & rollback proof
         run: bash scripts/verify-aa-3d-exp-001-migrations-pg15.sh
         env:
           PGHOST: 127.0.0.1
@@ -125,11 +129,12 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: aeternum_migration_test
-          ARTIFACT_DIR: ./test-artifacts/pg15-migration-rls
-      - name: Upload PG15 Migration & RLS Verification Log
+          PG_VERSION_TAG: ${{ matrix.pg_version }}
+          ARTIFACT_DIR: ./test-artifacts/pg${{ matrix.pg_version }}-migration-rls
+      - name: Upload PG${{ matrix.pg_version }} Migration & RLS Verification Log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pg15-migration-rls-log-${{ github.sha }}
-          path: ./test-artifacts/pg15-migration-rls/
+          name: pg${{ matrix.pg_version }}-migration-rls-log-${{ github.sha }}
+          path: ./test-artifacts/pg${{ matrix.pg_version }}-migration-rls/
           if-no-files-found: warn

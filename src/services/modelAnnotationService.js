@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabase.js";
 import { getLocalModelAnnotations } from "../data/localModels.js";
 import { isSupabaseConfigured } from "./supabase/supabaseClient.js";
+import { clearModelIdentityCache } from "./modelService.js";
 
 function normalizeAnnotation(row = {}) {
   return {
@@ -40,7 +41,12 @@ async function fetchAuthorizedPreviewAnnotations(modelId) {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store"
     });
-    if (!resp.ok) return [];
+    if (!resp.ok) {
+      if (resp.status === 401 || resp.status === 403) {
+        clearModelIdentityCache();
+      }
+      return [];
+    }
     const json = await resp.json().catch(() => ({}));
     return Array.isArray(json?.annotations) ? json.annotations : [];
   } catch {

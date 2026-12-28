@@ -818,22 +818,159 @@ CALL public.assert_e1r_preview_rpc('Anon user', 'anon', NULL, NULL, 'e1r_ci_test
 CALL public.assert_e1r_preview_rpc('Revoked session WITH grant', 'authenticated', 'a0000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000007', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
 CALL public.assert_e1r_preview_rpc('Expired 61m session WITH grant', 'authenticated', 'a0000000-0000-4000-8000-000000000008', 'b0000000-0000-4000-8000-000000000008', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
 
--- Expired grant test (shift created_at & expires_at back so CHECK constraint stays valid)
-UPDATE public.model_preview_grants
-SET created_at = now() - interval '2 hours',
-    expires_at = now() - interval '1 minute'
-WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
-  AND granted_reason = 'AA-3D-EXP-001-GATE02-E1R';
+-- MED-02: Verify audit immutability trigger blocks in-place expires_at mutation
+DO $$
+DECLARE
+  v_blocked boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.model_preview_grants
+    SET expires_at = expires_at + interval '1 hour'
+    WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
+      AND granted_reason = 'AA-3D-EXP-001-GATE02-E1R'
+      AND revoked_at IS NULL;
+  EXCEPTION WHEN raise_exception THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'E1-R MED-02 FAIL: immutability trigger allowed in-place expires_at mutation!';
+  END IF;
+  RAISE NOTICE 'PASS [E1-R MED-02] immutability trigger blocks in-place expires_at mutation';
+END;
+$$;
+
+-- MED-02: Close initial 2 grants with mandatory revoked_reason, verify un-revoke is blocked
+UPDATE public.model_preview_grants g
+SET revoked_at = now(),
+    revoked_reason = 'PRE_EXPIRY_TEST_CLOSE'
+FROM public.users u, public.models_3d m
+WHERE g.user_id = u.id
+  AND g.model_id = m.id
+  AND u.email = 'halissonzanchin@aeternumatlas.com'
+  AND m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d')
+  AND g.granted_reason = 'AA-3D-EXP-001-GATE02-E1R'
+  AND g.revoked_at IS NULL;
+
+DO $$
+DECLARE
+  v_blocked boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.model_preview_grants
+    SET revoked_at = NULL
+    WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
+      AND revoked_reason = 'PRE_EXPIRY_TEST_CLOSE';
+  EXCEPTION WHEN raise_exception THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'E1-R MED-02 FAIL: immutability trigger allowed un-revoke!';
+  END IF;
+  RAISE NOTICE 'PASS [E1-R MED-02] immutability trigger blocks un-revoke transition';
+END;
+$$;
+
+CALL public.assert_e1r_preview_rpc('Halisson AFTER individual revoke', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+
+-- MED-02: Insert 2 already-expired grants and confirm RPC denies access (0/0/0)
+INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, created_at, expires_at)
+SELECT 'a0000000-0000-4000-8000-000000000002', '11111111-1111-1111-1111-111111111111', m.id, 'AA-3D-EXP-001-GATE02-E1R', 'ci-expired', now() - interval '2 hours', now() - interval '1 minute'
+FROM public.models_3d m WHERE m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d');
 
 CALL public.assert_e1r_preview_rpc('Halisson EXPIRED grant', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
 
--- Restore active window, then run individual revocation template (ONLY Halisson's 2 grants revoked!)
-UPDATE public.model_preview_grants
-SET created_at = now(),
-    expires_at = now() + interval '48 hours'
-WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
-  AND granted_reason = 'AA-3D-EXP-001-GATE02-E1R';
+-- MED-02: Safe auditable 2-step renewal (exact logic from aa_3d_exp_001_e1r_grant_template.sql)
+UPDATE public.model_preview_grants g
+SET revoked_at = now(),
+    revoked_reason = 'EXPIRED_SUPERSEDED_BY_RENEWAL'
+FROM public.users u, public.models_3d m
+WHERE g.user_id = u.id
+  AND g.model_id = m.id
+  AND u.email = 'halissonzanchin@aeternumatlas.com'
+  AND u.role = 'student'
+  AND lower(u.status) IN ('active', 'ativo')
+  AND m.institution_id = u.institution_id
+  AND m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d')
+  AND m.status = 'draft'
+  AND g.revoked_at IS NULL
+  AND g.expires_at <= now();
 
+INSERT INTO public.model_preview_grants (
+  user_id, institution_id, model_id, granted_reason, granted_by, created_at, expires_at, previous_grant_id
+)
+SELECT
+  u.id, u.institution_id, m.id, 'AA-3D-EXP-001-GATE02-E1R', 'ci-renewal', now(), now() + interval '48 hours', prev.id
+FROM public.users u
+INNER JOIN public.models_3d m ON m.institution_id = u.institution_id
+LEFT JOIN LATERAL (
+  SELECT pg.id FROM public.model_preview_grants pg
+  WHERE pg.user_id = u.id AND pg.model_id = m.id
+  ORDER BY pg.created_at DESC, pg.id DESC
+  LIMIT 1
+) prev ON true
+WHERE u.email = 'halissonzanchin@aeternumatlas.com'
+  AND u.role = 'student'
+  AND lower(u.status) IN ('active', 'ativo')
+  AND m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d')
+  AND m.status = 'draft'
+ON CONFLICT (user_id, model_id) WHERE revoked_at IS NULL DO NOTHING;
+
+CALL public.assert_e1r_preview_rpc('Halisson AFTER safe MED-02 renewal', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 2, 10, 17);
+
+-- Verify renewal lineage + idempotency when re-run while active
+DO $$
+DECLARE
+  v_linked integer;
+  v_superseded integer;
+  v_total_before integer;
+  v_total_after integer;
+BEGIN
+  SELECT count(*) INTO v_linked
+  FROM public.model_preview_grants g
+  JOIN public.model_preview_grants p ON p.id = g.previous_grant_id
+  WHERE g.user_id = 'a0000000-0000-4000-8000-000000000002'
+    AND g.revoked_at IS NULL
+    AND p.revoked_reason = 'EXPIRED_SUPERSEDED_BY_RENEWAL';
+
+  SELECT count(*) INTO v_superseded
+  FROM public.model_preview_grants
+  WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
+    AND revoked_reason = 'EXPIRED_SUPERSEDED_BY_RENEWAL';
+
+  IF v_linked <> 2 OR v_superseded <> 2 THEN
+    RAISE EXCEPTION 'E1-R MED-02 FAIL: lineage mismatch linked=%, superseded=%', v_linked, v_superseded;
+  END IF;
+
+  SELECT count(*) INTO v_total_before FROM public.model_preview_grants WHERE user_id = 'a0000000-0000-4000-8000-000000000002';
+
+  -- Re-run renewal while active -> MUST be safe idempotent no-op
+  INSERT INTO public.model_preview_grants (
+    user_id, institution_id, model_id, granted_reason, granted_by, created_at, expires_at, previous_grant_id
+  )
+  SELECT
+    u.id, u.institution_id, m.id, 'AA-3D-EXP-001-GATE02-E1R', 'ci-renewal-noop', now(), now() + interval '48 hours', prev.id
+  FROM public.users u
+  INNER JOIN public.models_3d m ON m.institution_id = u.institution_id
+  LEFT JOIN LATERAL (
+    SELECT pg.id FROM public.model_preview_grants pg
+    WHERE pg.user_id = u.id AND pg.model_id = m.id
+    ORDER BY pg.created_at DESC, pg.id DESC
+    LIMIT 1
+  ) prev ON true
+  WHERE u.email = 'halissonzanchin@aeternumatlas.com'
+    AND m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d')
+  ON CONFLICT (user_id, model_id) WHERE revoked_at IS NULL DO NOTHING;
+
+  SELECT count(*) INTO v_total_after FROM public.model_preview_grants WHERE user_id = 'a0000000-0000-4000-8000-000000000002';
+  IF v_total_before <> v_total_after THEN
+    RAISE EXCEPTION 'E1-R MED-02 FAIL: renewal was NOT idempotent (before=%, after=%)', v_total_before, v_total_after;
+  END IF;
+
+  RAISE NOTICE 'PASS [E1-R MED-02] safe renewal lineage (linked=2, superseded=2) & active idempotency (rows=%)', v_total_after;
+END;
+$$;
+
+-- Final individual revocation check: ONLY Halisson revoked, Teacher control grant STILL ACTIVE, ZERO DELETE
 UPDATE public.model_preview_grants g
 SET revoked_at = now(),
     revoked_reason = 'AA-3D-EXP-001-GATE02-E1R-COMPLETED'
@@ -845,7 +982,18 @@ WHERE g.user_id = u.id
   AND g.granted_reason = 'AA-3D-EXP-001-GATE02-E1R'
   AND g.revoked_at IS NULL;
 
-CALL public.assert_e1r_preview_rpc('Halisson AFTER individual revoke', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Halisson AFTER final individual revoke', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
 CALL public.assert_e1r_preview_rpc('Teacher independent control grant STILL ACTIVE', 'authenticated', 'a0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000003', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 1, 10, 0);
+DO $$
+DECLARE
+  v_hist integer;
+BEGIN
+  SELECT count(*) INTO v_hist FROM public.model_preview_grants WHERE user_id = 'a0000000-0000-4000-8000-000000000002';
+  IF v_hist <> 6 THEN
+    RAISE EXCEPTION 'E1-R MED-02 FAIL: expected 6 preserved Halisson audit rows (2 initial + 2 expired + 2 renewed), got %', v_hist;
+  END IF;
+  RAISE NOTICE 'PASS [E1-R MED-02] full ZERO-DELETE audit history preserved (% rows for Halisson)', v_hist;
+END;
+$$;
 COMMIT;
 \endif

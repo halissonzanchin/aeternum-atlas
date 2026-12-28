@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "./supabase/supabaseClient";
 import { sanitizeText } from "../utils/validators";
 import { findLocalModel, mergeCatalogWithLocalModels, normalizeModelIdentifier } from "../data/localModels";
 import { resetSpatialCatalog } from "./spatial/spatialCatalogService.js";
+import { createScopedModelIdentityCache } from "./previewCachePolicy.js";
 
 const MODEL_SELECT = [
   "id",
@@ -222,7 +223,12 @@ async function fetchAuthorizedPreviewDraftModels(user) {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store"
     });
-    if (!resp.ok) return [];
+    if (!resp.ok) {
+      if (resp.status === 401 || resp.status === 403) {
+        clearModelIdentityCache();
+      }
+      return [];
+    }
     const json = await resp.json().catch(() => ({}));
     const rows = Array.isArray(json?.models) ? json.models : [];
     return rows.map((row) => ({
@@ -315,52 +321,25 @@ export async function listModelsForUser(user, options = {}) {
   }
 }
 
-// --- IDENTIDADE DE MODELO E CACHE (ESCOPADO POR USUÁRIO/TENANT/ROLE — COR-02/COR-05) ---
-const modelIdentityCache = {
-  data: new Map(),
-  ttlMs: 5 * 60 * 1000, // 5 minutos
+// --- IDENTIDADE DE MODELO E CACHE (ESCOPADO POR USUÁRIO/TENANT/ROLE — COR-02/COR-05/LOW-02) ---
+// Temporary E1-R preview_grant identities are NEVER cached (always revalidated server-side).
+const modelIdentityCache = createScopedModelIdentityCache({
+  normalizeRole,
+  getUserInstitutionId,
+  ttlMs: 5 * 60 * 1000 // 5 minutos
+});
 
-  buildKey(identifier, user = null, options = {}) {
-    const role = normalizeRole(user?.role, user) || "anon";
-    const inst = getUserInstitutionId(user) || "none";
-    const uid = user?.id || "anon";
-    const inc = options?.includeInactive ? "1" : "0";
-    return `${uid}|${role}|${inst}|${inc}|${String(identifier || "").toLowerCase()}`;
-  },
-
-  get(identifier, user = null, options = {}) {
-    const key = this.buildKey(identifier, user, options);
-    const cached = this.data.get(key);
-    if (!cached) return null;
-    if (Date.now() - cached.timestamp > this.ttlMs) {
-      this.data.delete(key);
-      return null;
-    }
-    return cached.identity;
-  },
-
-  set(identifier, identity, user = null, options = {}) {
-    const key = this.buildKey(identifier, user, options);
-    this.data.set(key, { identity, timestamp: Date.now() });
-    if (identity.modelUuid && identifier !== identity.modelUuid) {
-      const uuidKey = this.buildKey(identity.modelUuid, user, options);
-      this.data.set(uuidKey, { identity, timestamp: Date.now() });
-    }
-  },
-
-  invalidate(identifier) {
-    const needle = String(identifier || "").toLowerCase();
-    for (const k of this.data.keys()) {
-      if (k.endsWith(`|${needle}`)) {
-        this.data.delete(k);
+try {
+  if (supabase?.auth?.onAuthStateChange) {
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
+        clearModelIdentityCache();
       }
-    }
-  },
-
-  clear() {
-    this.data.clear();
+    });
   }
-};
+} catch {
+  // Ignore outside browser/Supabase client contexts
+}
 
 export function clearModelIdentityCache() {
   modelIdentityCache.clear();
@@ -523,9 +502,13 @@ export async function resolveModelIdentity(identifier, user = null, options = {}
         identity.source = "preview_grant";
         identity.isUuidResolved = true;
         identity.isLegacy = false;
-        modelIdentityCache.set(identifier, identity, userWithTenant, options);
+        // LOW-02: Do NOT cache temporary preview_grant identities; always revalidate server-side.
+        modelIdentityCache.invalidate(identifier);
+        modelIdentityCache.invalidate(normalizedIdentifier);
         return identity;
       }
+      modelIdentityCache.invalidate(identifier);
+      modelIdentityCache.invalidate(normalizedIdentifier);
     }
 
     // COR-02 FAIL-CLOSED: localModels.js NUNCA concede acesso quando o Supabase/RLS não retorna o registro.
