@@ -18,6 +18,8 @@ MIG1="${ROOT_DIR}/supabase/migrations/20261228165530_aa_3d_exp_001_cor03_rls_har
 MIG2="${ROOT_DIR}/supabase/migrations/20261228165753_aa_3d_exp_001_cor02_cor06_catalog_and_annotations.sql"
 PROMOTE="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_controlled_promotion_template.sql"
 ROLLBACK="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_cor05_nondestructive_rollback.sql"
+MIG_E1R="${ROOT_DIR}/supabase/migrations/20261228200000_aa_3d_exp_001_e1r_controlled_student_preview.sql"
+REVOKE_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
 
 OUT_LOG="${ARTIFACT_DIR:-${ROOT_DIR}/test-artifacts/pg15-migration-rls}/pg15_ci_verification.log"
 mkdir -p "$(dirname "${OUT_LOG}")"
@@ -34,11 +36,11 @@ run_psql() {
 : > "${OUT_LOG}"
 log_step "0. PostgreSQL version & zero-DELETE static check"
 psql -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 -c "SELECT version();" 2>&1 | tee -a "${OUT_LOG}"
-if grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK}"; then
-  echo "FAIL: Destructive DELETE found in ${ROLLBACK}" | tee -a "${OUT_LOG}"
+if grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK}" || grep -Eiq '^\s*DELETE\s+FROM' "${REVOKE_E1R}"; then
+  echo "FAIL: Destructive DELETE found in rollback/revoke templates" | tee -a "${OUT_LOG}"
   exit 1
 fi
-echo "PASS: Zero DELETE statements in rollback template." | tee -a "${OUT_LOG}"
+echo "PASS: Zero DELETE statements in rollback and E1-R revoke templates." | tee -a "${OUT_LOG}"
 
 log_step "1. Setup isolated production-mirrored schema, SECURITY DEFINER functions & 8 personas"
 run_psql -v phase=setup -f "${HARNESS}"
@@ -69,4 +71,14 @@ run_psql -f "${ROLLBACK}"
 log_step "9. Phase C assertions (archived hidden from non-super_admin, FK & academic history preserved)"
 run_psql -v phase=assert_phase_c -f "${HARNESS}"
 
-log_step "ALL AA-3D-EXP-001 PG15 MIGRATION, IDEMPOTENCY, RLS & ROLLBACK CHECKS PASSED"
+log_step "10. Apply E1-R Controlled Student Preview migration (pass 1 & pass 2 idempotency)"
+run_psql -f "${MIG_E1R}"
+run_psql -f "${MIG_E1R}"
+
+log_step "11. Phase D assertions (E1-R 9-scenario matrix, CHECK constraints, write denial, individual revoke)"
+run_psql -v phase=assert_phase_d_e1r -f "${HARNESS}"
+
+log_step "12. Execute actual E1-R revoke template (static + execution idempotency)"
+run_psql -f "${REVOKE_E1R}"
+
+log_step "ALL AA-3D-EXP-001 PG15 MIGRATION, IDEMPOTENCY, RLS, ROLLBACK & E1-R CHECKS PASSED"

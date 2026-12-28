@@ -22,6 +22,7 @@ SELECT (:'phase' = 'assert_phase_a') AS is_phase_a \gset
 SELECT (:'phase' = 'seed_fk_after_promotion') AS is_seed_fk \gset
 SELECT (:'phase' = 'assert_phase_b') AS is_phase_b \gset
 SELECT (:'phase' = 'assert_phase_c') AS is_phase_c \gset
+SELECT (:'phase' = 'assert_phase_d_e1r') AS is_phase_d_e1r \gset
 
 \if :is_setup
 -- ---------------------------------------------------------------------------
@@ -634,5 +635,217 @@ CALL public.assert_persona_visibility('PhaseC user_no_inst', 'authenticated', 'a
 CALL public.assert_persona_visibility('PhaseC student_revoked_session', 'authenticated', 'a0000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000007', 0, 0);
 CALL public.assert_persona_visibility('PhaseC student_expired_session_61m', 'authenticated', 'a0000000-0000-4000-8000-000000000008', 'b0000000-0000-4000-8000-000000000008', 0, 0);
 CALL public.assert_persona_visibility('PhaseC anon', 'anon', NULL, NULL, 0, 0);
+COMMIT;
+\endif
+
+\if :is_phase_d_e1r
+-- ---------------------------------------------------------------------------
+-- PHASE D: E1-R Controlled Student Preview (9+ security matrix assertions)
+-- ---------------------------------------------------------------------------
+-- Restore Esterno & L3 to status='draft' (matching live production pre-activation)
+UPDATE public.models_3d
+SET status = 'draft'
+WHERE institution_id = '11111111-1111-1111-1111-111111111111'
+  AND slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d');
+
+-- Seed second student in SAME institution (to prove sibling student isolation)
+INSERT INTO auth.users (id, email)
+VALUES ('a0000000-0000-4000-8000-000000000009', 'student_a_other@test.local')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.users (id, institution_id, name, email, role, status, session_guard_enabled)
+VALUES ('a0000000-0000-4000-8000-000000000009', '11111111-1111-1111-1111-111111111111', 'Student A Other', 'student_a_other@test.local', 'student', 'active', true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.user_active_sessions (user_id, session_id, status, last_qualified_activity_at)
+VALUES ('a0000000-0000-4000-8000-000000000009', 'b0000000-0000-4000-8000-000000000009', 'active', now())
+ON CONFLICT (user_id) DO NOTHING;
+
+-- Assign Halisson email alias check persona on student_inst_a (isolated PG15 only)
+UPDATE public.users SET email = 'halissonzanchin@aeternumatlas.com'
+WHERE id = 'a0000000-0000-4000-8000-000000000002';
+
+-- 1. Verify CHECK constraints block NULL expiry and >48h expiry
+DO $$
+DECLARE
+  v_est_id uuid;
+  v_failed boolean;
+BEGIN
+  SELECT id INTO v_est_id FROM public.models_3d WHERE slug = 'esterno-humano-3d';
+
+  -- (a) NULL expires_at must fail
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, expires_at)
+    VALUES ('a0000000-0000-4000-8000-000000000002', '11111111-1111-1111-1111-111111111111', v_est_id, 'test-null', 'ci', NULL);
+  EXCEPTION WHEN not_null_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'E1-R FAIL: NULL expires_at was NOT rejected!'; END IF;
+
+  -- (b) 49-hour expires_at must fail
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, expires_at)
+    VALUES ('a0000000-0000-4000-8000-000000000002', '11111111-1111-1111-1111-111111111111', v_est_id, 'test-49h', 'ci', now() + interval '49 hours');
+  EXCEPTION WHEN check_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'E1-R FAIL: >48h expires_at was NOT rejected!'; END IF;
+
+  RAISE NOTICE 'PASS [E1-R] CHECK constraints block NULL and >48h expires_at';
+END;
+$$;
+
+-- 2. Seed valid server attestation + 2 Halisson 48h grants + 1 independent control grant (teacher_inst_a)
+INSERT INTO private.preview_environment_attestation (environment_name, secret_sha256, created_at, expires_at, revoked_at)
+VALUES (
+  'vercel_preview',
+  encode(sha256(convert_to('e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 'UTF8')), 'hex'),
+  now(),
+  now() + interval '48 hours',
+  NULL
+)
+ON CONFLICT (environment_name) DO UPDATE SET
+  secret_sha256 = EXCLUDED.secret_sha256,
+  created_at = now(),
+  expires_at = EXCLUDED.expires_at,
+  revoked_at = NULL;
+
+INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, created_at, expires_at)
+SELECT 'a0000000-0000-4000-8000-000000000002', '11111111-1111-1111-1111-111111111111', m.id, 'AA-3D-EXP-001-GATE02-E1R', 'ci', now(), now() + interval '48 hours'
+FROM public.models_3d m WHERE m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d');
+
+-- Independent control grant for teacher_inst_a (must NOT be revoked by Halisson revoke)
+INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, created_at, expires_at)
+SELECT 'a0000000-0000-4000-8000-000000000003', '11111111-1111-1111-1111-111111111111', m.id, 'OTHER_USER_CONTROL', 'ci', now(), now() + interval '48 hours'
+FROM public.models_3d m WHERE m.slug = 'esterno-humano-3d';
+
+-- Also grant revoked & expired sessions to prove Session Guard still blocks even with valid grant!
+INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, created_at, expires_at)
+SELECT u_id, '11111111-1111-1111-1111-111111111111'::uuid, m.id, 'SESSION_GUARD_TEST', 'ci', now(), now() + interval '48 hours'
+FROM (VALUES ('a0000000-0000-4000-8000-000000000007'::uuid), ('a0000000-0000-4000-8000-000000000008'::uuid)) AS u(u_id),
+     public.models_3d m WHERE m.slug = 'esterno-humano-3d';
+
+-- 3. Helper for E1-R RPC persona checks
+CREATE OR REPLACE PROCEDURE public.assert_e1r_preview_rpc(
+  p_label text,
+  p_pg_role text,
+  p_sub uuid,
+  p_session_id uuid,
+  p_secret text,
+  p_expected_models integer,
+  p_expected_est_anns integer,
+  p_expected_l3_anns integer
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_est_id uuid;
+  v_l3_id uuid;
+  v_models integer := 0;
+  v_est_anns integer := 0;
+  v_l3_anns integer := 0;
+  v_claims text;
+  v_exec_denied boolean := false;
+BEGIN
+  SELECT id INTO v_est_id FROM public.models_3d WHERE slug = 'esterno-humano-3d';
+  SELECT id INTO v_l3_id FROM public.models_3d WHERE slug = 'vertebra-lombar-l3-3d';
+
+  IF p_pg_role = 'anon' THEN
+    v_claims := '{"role":"anon"}';
+  ELSE
+    v_claims := json_build_object('role', 'authenticated', 'sub', p_sub::text, 'session_id', p_session_id::text)::text;
+  END IF;
+
+  PERFORM set_config('request.jwt.claims', v_claims, true);
+  EXECUTE format('SET LOCAL ROLE %I', p_pg_role);
+
+  BEGIN
+    SELECT count(*) INTO v_models FROM public.get_authorized_preview_models(p_secret);
+    SELECT count(*) INTO v_est_anns FROM public.get_authorized_preview_annotations(p_secret, v_est_id);
+    SELECT count(*) INTO v_l3_anns FROM public.get_authorized_preview_annotations(p_secret, v_l3_id);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_exec_denied := true;
+    v_models := 0; v_est_anns := 0; v_l3_anns := 0;
+  END;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+
+  IF v_models <> p_expected_models OR v_est_anns <> p_expected_est_anns OR v_l3_anns <> p_expected_l3_anns THEN
+    RAISE EXCEPTION 'E1-R ASSERT FAILED for %: expected (models=%, est=%, l3=%) got (models=%, est=%, l3=%)',
+      p_label, p_expected_models, p_expected_est_anns, p_expected_l3_anns, v_models, v_est_anns, v_l3_anns;
+  END IF;
+
+  RAISE NOTICE 'PASS [E1-R] % -> models=%, est_anns=%, l3_anns=%, exec_denied=%', p_label, v_models, v_est_anns, v_l3_anns, v_exec_denied;
+END;
+$$;
+
+BEGIN;
+-- Student write denial test on model_preview_grants
+DO $$
+DECLARE
+  v_denied boolean := false;
+  v_est_id uuid;
+BEGIN
+  SELECT id INTO v_est_id FROM public.models_3d WHERE slug = 'esterno-humano-3d';
+  PERFORM set_config('request.jwt.claims', '{"role":"authenticated","sub":"a0000000-0000-4000-8000-000000000002","session_id":"b0000000-0000-4000-8000-000000000002"}', true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    INSERT INTO public.model_preview_grants (user_id, institution_id, model_id, granted_reason, granted_by, expires_at)
+    VALUES ('a0000000-0000-4000-8000-000000000002', '11111111-1111-1111-1111-111111111111', v_est_id, 'self-grant', 'attacker', now() + interval '1 hour');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  RESET ROLE;
+  IF NOT v_denied THEN RAISE EXCEPTION 'E1-R FAIL: student was allowed to INSERT into model_preview_grants!'; END IF;
+  RAISE NOTICE 'PASS [E1-R] student INSERT into model_preview_grants denied';
+END;
+$$;
+
+-- Public PostgREST direct SELECT for granted student MUST stay strictly 3 active / 20 annotations!
+CALL public.assert_persona_visibility('E1-R public API Halisson (MUST stay 3/20)', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 3, 20);
+
+-- E1-R Preview RPC matrix
+CALL public.assert_e1r_preview_rpc('Halisson Preview (valid secret)', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 2, 10, 17);
+CALL public.assert_e1r_preview_rpc('Halisson wrong secret', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'wrong_secret_0123456789abcdef0123456789abcdef0123456789', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Halisson NULL secret', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', NULL, 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Other student SAME institution', 'authenticated', 'a0000000-0000-4000-8000-000000000009', 'b0000000-0000-4000-8000-000000000009', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Student OTHER institution', 'authenticated', 'a0000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000005', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('User NO institution', 'authenticated', 'a0000000-0000-4000-8000-000000000006', 'b0000000-0000-4000-8000-000000000006', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Anon user', 'anon', NULL, NULL, 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Revoked session WITH grant', 'authenticated', 'a0000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000007', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Expired 61m session WITH grant', 'authenticated', 'a0000000-0000-4000-8000-000000000008', 'b0000000-0000-4000-8000-000000000008', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+
+-- Expired grant test (shift created_at & expires_at back so CHECK constraint stays valid)
+UPDATE public.model_preview_grants
+SET created_at = now() - interval '2 hours',
+    expires_at = now() - interval '1 minute'
+WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
+  AND granted_reason = 'AA-3D-EXP-001-GATE02-E1R';
+
+CALL public.assert_e1r_preview_rpc('Halisson EXPIRED grant', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+
+-- Restore active window, then run individual revocation template (ONLY Halisson's 2 grants revoked!)
+UPDATE public.model_preview_grants
+SET created_at = now(),
+    expires_at = now() + interval '48 hours'
+WHERE user_id = 'a0000000-0000-4000-8000-000000000002'
+  AND granted_reason = 'AA-3D-EXP-001-GATE02-E1R';
+
+UPDATE public.model_preview_grants g
+SET revoked_at = now(),
+    revoked_reason = 'AA-3D-EXP-001-GATE02-E1R-COMPLETED'
+FROM public.users u, public.models_3d m
+WHERE g.user_id = u.id
+  AND g.model_id = m.id
+  AND u.email = 'halissonzanchin@aeternumatlas.com'
+  AND m.slug IN ('esterno-humano-3d', 'vertebra-lombar-l3-3d')
+  AND g.granted_reason = 'AA-3D-EXP-001-GATE02-E1R'
+  AND g.revoked_at IS NULL;
+
+CALL public.assert_e1r_preview_rpc('Halisson AFTER individual revoke', 'authenticated', 'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 0, 0, 0);
+CALL public.assert_e1r_preview_rpc('Teacher independent control grant STILL ACTIVE', 'authenticated', 'a0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000003', 'e1r_ci_test_preview_secret_0123456789abcdef0123456789abcdef', 1, 10, 0);
 COMMIT;
 \endif

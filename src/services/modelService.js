@@ -197,6 +197,43 @@ function applyLegacyModelVisibilityRules(query, user, options = {}) {
   return query;
 }
 
+// PRESENTATION-ONLY flag: NEVER treated as a security boundary.
+// Actual authorization happens strictly server-side inside /api/preview-catalog
+// (process.env.VERCEL_ENV === "preview" + ATLAS_PREVIEW_ATTESTATION_SECRET) and
+// PostgreSQL SECURITY DEFINER RPCs enforcing active JWT Session Guard + 48h grant.
+function isDraftPreviewPresentationEnabled() {
+  try {
+    return import.meta.env?.VITE_ENABLE_DRAFT_PREVIEW_GRANTS === "true";
+  } catch {
+    return false;
+  }
+}
+
+async function fetchAuthorizedPreviewDraftModels(user) {
+  if (!isDraftPreviewPresentationEnabled() || !user?.id || typeof fetch !== "function") {
+    return [];
+  }
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) return [];
+    const resp = await fetch("/api/preview-catalog?action=models", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store"
+    });
+    if (!resp.ok) return [];
+    const json = await resp.json().catch(() => ({}));
+    const rows = Array.isArray(json?.models) ? json.models : [];
+    return rows.map((row) => ({
+      ...normalizeSupabaseModel(row),
+      isPreviewGrant: true
+    }));
+  } catch {
+    return [];
+  }
+}
+
 async function loadModelsQuery(user, options = {}) {
   const { includeInactive = false } = options;
 
@@ -255,14 +292,18 @@ async function loadModelsQuery(user, options = {}) {
   // models_3d é a fonte relacional canônica; atlas_models entra como camada complementar
   const oldModels = (resOld.data || []).map(normalizeSupabaseModel);
   const newModels = (resNew.data || []).map(mapSupabaseModelToUIModel);
+  const previewDraftModels = await fetchAuthorizedPreviewDraftModels(userWithTenant);
 
-  const allModels = [...oldModels, ...newModels];
+  const allModels = [...oldModels, ...newModels, ...previewDraftModels];
   if (allModels.length === 0) {
     return [];
   }
-  const mergedModels = mergeCatalogWithLocalModels(allModels, options);
+  const mergedModels = mergeCatalogWithLocalModels(
+    allModels,
+    previewDraftModels.length > 0 ? { ...options, includeInactive: true } : options
+  );
 
-  return mergedModels.filter(model => includeInactive || model.isActive);
+  return mergedModels.filter(model => includeInactive || model.isActive || model.isPreviewGrant);
 }
 
 export async function listModelsForUser(user, options = {}) {
@@ -467,6 +508,26 @@ export async function resolveModelIdentity(identifier, user = null, options = {}
       return identity;
     }
 
+    // 3C. Camada Preview E1-R (somente se flag de apresentação estiver ativa E o endpoint
+    //     server-side /api/preview-catalog autorizar via VERCEL_ENV=preview + attestation + grant 48h).
+    if (isDraftPreviewPresentationEnabled()) {
+      const previewModels = await fetchAuthorizedPreviewDraftModels(userWithTenant);
+      const matchedPreview = previewModels.find((m) =>
+        isUuid ? m.id === identifier : normalizeModelIdentifier(m.slug) === normalizedIdentifier
+      );
+      if (matchedPreview) {
+        const [enriched] = mergeCatalogWithLocalModels([matchedPreview], { includeInactive: true });
+        identity.modelRecord = enriched ? { ...enriched, isPreviewGrant: true } : matchedPreview;
+        identity.modelUuid = matchedPreview.id;
+        identity.slug = matchedPreview.slug;
+        identity.source = "preview_grant";
+        identity.isUuidResolved = true;
+        identity.isLegacy = false;
+        modelIdentityCache.set(identifier, identity, userWithTenant, options);
+        return identity;
+      }
+    }
+
     // COR-02 FAIL-CLOSED: localModels.js NUNCA concede acesso quando o Supabase/RLS não retorna o registro.
     identity.warnings.push("Modelo não encontrado no catálogo autorizado do Supabase.");
   } catch (err) {
@@ -489,7 +550,7 @@ export async function getModelByIdForUser(id, user, options = {}) {
   
   if (identity && identity.modelRecord) {
     const isActive = identity.modelRecord.status === 'active' || identity.modelRecord.status === 'published';
-    if (options.includeInactive || isActive) {
+    if (options.includeInactive || isActive || identity.modelRecord.isPreviewGrant) {
       return identity.modelRecord;
     }
   }
