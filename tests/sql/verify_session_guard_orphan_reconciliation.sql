@@ -221,6 +221,7 @@ BEGIN
   RAISE NOTICE 'PASS S9: validate_session_guard & RLS immediately revoke expired auth.sessions JWT';
 
   -- S10: Student 2 in tenant B stayed active and completely untouched
+  UPDATE private.session_guard_test_clock SET override_now = '2026-12-29 12:30:00+00'::timestamptz WHERE id = 1;
   PERFORM set_config('request.jwt.claims', '{"role":"authenticated","sub":"d0000000-0000-4000-8000-000000000002","session_id":"e0000000-0000-4000-8000-000000000005"}', true);
   v_alive := public.is_current_jwt_session_active();
   IF NOT v_alive THEN RAISE EXCEPTION 'S10 FAIL: student 2 must remain unaffected'; END IF;
