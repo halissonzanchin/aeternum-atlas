@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 const migSql = fs.readFileSync(
-  path.join(rootDir, "supabase/migrations/20261229010000_session_guard_orphan_reconciliation.sql"),
+  path.join(rootDir, "supabase/migrations/20261229025848_session_guard_orphan_reconciliation.sql"),
   "utf8"
 );
 const rollbackSql = fs.readFileSync(

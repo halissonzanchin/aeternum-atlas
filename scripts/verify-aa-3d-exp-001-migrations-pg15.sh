@@ -22,7 +22,7 @@ ROLLBACK="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_cor05_nondestructive_rollbac
 MIG_E1R="${ROOT_DIR}/supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql"
 GRANT_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_grant_template.sql"
 REVOKE_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
-MIG_SG="${ROOT_DIR}/supabase/migrations/20261229010000_session_guard_orphan_reconciliation.sql"
+MIG_SG="${ROOT_DIR}/supabase/migrations/20261229025848_session_guard_orphan_reconciliation.sql"
 ROLLBACK_SG="${ROOT_DIR}/docs/migrations/rollback_20261229010000_session_guard_orphan_reconciliation.sql"
 HARNESS_SG="${ROOT_DIR}/tests/sql/verify_session_guard_orphan_reconciliation.sql"
 

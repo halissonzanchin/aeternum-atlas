@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- AETERNUM ATLAS — NON-DESTRUCTIVE ROLLBACK
--- Target: 20261229010000_session_guard_orphan_reconciliation.sql
+-- Target: 20261229025848_session_guard_orphan_reconciliation.sql
 -- Guarantees: ZERO DELETE statements; preserves session_orphan_reconciled audit rows.
 -- Restores is_current_jwt_session_active, register_or_transfer_session, and
 -- validate_session_guard to their 20261117210000 behavior.
