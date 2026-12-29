@@ -4,13 +4,13 @@ import AuthExperienceShell from "../../components/AuthExperienceShell/AuthExperi
 import LanguageSelector from "../../components/LanguageSelector";
 import LineIcon from "../../components/icons/LineIcon";
 import { A26Button, A26Card, A26Field, A26IconButton } from "../../components/aeternum-26";
-import { getRedirectPathForUser, loginUser, requestPasswordRecovery, updateCurrentUserPassword } from "../../services/auth/authService";
+import { getRedirectPathForUser, loginUser, requestPasswordRecovery, restoreAuthSession, updateCurrentUserPassword } from "../../services/auth/authService";
 import { validateLogin } from "../../utils/validators";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import { getRecoveryContextUserId, isPasswordRecoveryContextValid, markRecoveryContextConsumed, supabase } from "../../lib/supabase";
 
-export default function Login({ navigate, onAuth }) {
+export default function Login({ navigate, onAuth, user = null, authReady = false }) {
   const { t } = useLanguage();
   const { toggleTheme, isLight } = useTheme();
   const [values, setValues] = useState({ email: "", password: "" });
@@ -151,6 +151,11 @@ export default function Login({ navigate, onAuth }) {
       })()
     : null;
 
+  useEffect(() => {
+    if (isResetModeIntent || !authReady || !user?.id) return;
+    navigate(redirectTarget || getRedirectPathForUser(user));
+  }, [authReady, isResetModeIntent, navigate, redirectTarget, user]);
+
   function update(event) {
     const { name, value } = event.target;
     setValues(current => ({ ...current, [name]: value }));
@@ -170,6 +175,22 @@ export default function Login({ navigate, onAuth }) {
     setLoading(true);
     setRecoveryStatus(null);
     try {
+      // Avoid issuing a second conflicting session_id on the same browser when a valid
+      // authorized session for this exact account already exists locally.
+      if (supabase) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const existingEmail = String(sessionData?.session?.user?.email || "").trim().toLowerCase();
+        const submittedEmail = String(values.email || "").trim().toLowerCase();
+        if (existingEmail && existingEmail === submittedEmail) {
+          const restoredUser = await restoreAuthSession();
+          if (restoredUser?.id) {
+            onAuth(restoredUser);
+            navigate(redirectTarget || getRedirectPathForUser(restoredUser));
+            return;
+          }
+        }
+      }
+
       const user = await loginUser(values.email, values.password);
       onAuth(user);
       navigate(redirectTarget || getRedirectPathForUser(user));

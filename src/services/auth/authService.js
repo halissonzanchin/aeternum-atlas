@@ -363,7 +363,7 @@ export async function registerUser(payload) {
     });
   }
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   clearAuthProfile();
 
   return publicUser({
@@ -438,6 +438,14 @@ function createSession(userId, users = getUsers()) {
   return publicUser(loggedUser);
 }
 
+export async function clearLocalBlockedSession() {
+  sessionGuardService.reset();
+  clearModelIdentityCache();
+  resetSpatialCatalog();
+  clearAuthProfile();
+  await supabase.auth.signOut({ scope: "local" });
+}
+
 export async function logoutUser() {
   const user = getCurrentUser();
   if (user) {
@@ -448,7 +456,7 @@ export async function logoutUser() {
   clearModelIdentityCache();
   resetSpatialCatalog();
   clearAuthProfile();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export function getCurrentUser() {
