@@ -22,6 +22,9 @@ ROLLBACK="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_cor05_nondestructive_rollbac
 MIG_E1R="${ROOT_DIR}/supabase/migrations/20261228215341_aa_3d_exp_001_e1r_controlled_student_preview.sql"
 GRANT_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_grant_template.sql"
 REVOKE_E1R="${ROOT_DIR}/docs/migrations/aa_3d_exp_001_e1r_revoke_and_rollback.sql"
+MIG_SG="${ROOT_DIR}/supabase/migrations/20261229010000_session_guard_orphan_reconciliation.sql"
+ROLLBACK_SG="${ROOT_DIR}/docs/migrations/rollback_20261229010000_session_guard_orphan_reconciliation.sql"
+HARNESS_SG="${ROOT_DIR}/tests/sql/verify_session_guard_orphan_reconciliation.sql"
 
 OUT_LOG="${ARTIFACT_DIR:-${ROOT_DIR}/test-artifacts/pg${PG_VERSION_TAG}-migration-rls}/pg${PG_VERSION_TAG}_ci_verification.log"
 mkdir -p "$(dirname "${OUT_LOG}")"
@@ -38,11 +41,11 @@ run_psql() {
 : > "${OUT_LOG}"
 log_step "0. PostgreSQL version & zero-DELETE static check"
 psql -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 -c "SELECT version();" 2>&1 | tee -a "${OUT_LOG}"
-if grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK}" || grep -Eiq '^\s*DELETE\s+FROM' "${REVOKE_E1R}" || grep -Eiq '^\s*DELETE\s+FROM' "${GRANT_E1R}"; then
+if grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK}" || grep -Eiq '^\s*DELETE\s+FROM' "${REVOKE_E1R}" || grep -Eiq '^\s*DELETE\s+FROM' "${GRANT_E1R}" || grep -Eiq '^\s*DELETE\s+FROM' "${ROLLBACK_SG}"; then
   echo "FAIL: Destructive DELETE found in rollback/grant/revoke templates" | tee -a "${OUT_LOG}"
   exit 1
 fi
-echo "PASS: Zero DELETE statements in rollback, E1-R grant and E1-R revoke templates." | tee -a "${OUT_LOG}"
+echo "PASS: Zero DELETE statements in rollback, E1-R grant/revoke, and Session Guard rollback templates." | tee -a "${OUT_LOG}"
 
 log_step "1. Setup isolated production-mirrored schema, SECURITY DEFINER functions & 8 personas"
 run_psql -v phase=setup -f "${HARNESS}"
@@ -83,4 +86,53 @@ run_psql -v phase=assert_phase_d_e1r -f "${HARNESS}"
 log_step "12. Execute actual E1-R revoke template (static + execution idempotency)"
 run_psql -f "${REVOKE_E1R}"
 
-log_step "ALL AA-3D-EXP-001 PG${PG_VERSION_TAG} MIGRATION, IDEMPOTENCY, RLS, ROLLBACK & E1-R CHECKS PASSED"
+log_step "13. Apply Session Guard orphan reconciliation migration (pass 1 & pass 2 idempotency)"
+run_psql -v sg_phase=prereqs -f "${HARNESS_SG}"
+run_psql -f "${MIG_SG}"
+run_psql -f "${MIG_SG}"
+
+log_step "14. Session Guard 14-scenario verification suite (PG${PG_VERSION_TAG})"
+run_psql -v sg_phase=setup_and_test -f "${HARNESS_SG}"
+
+log_step "15. Real concurrent two-session race test (PG${PG_VERSION_TAG})"
+run_psql -v sg_phase=prepare_race -f "${HARNESS_SG}"
+RACE_SQL_1="$(mktemp)"
+RACE_SQL_2="$(mktemp)"
+RACE_OUT_1="$(mktemp)"
+RACE_OUT_2="$(mktemp)"
+cat <<'SQL' > "${RACE_SQL_1}"
+BEGIN;
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"d0000000-0000-4000-8000-000000000099","session_id":"f0000000-0000-4000-8000-000000000001"}', true);
+SET LOCAL ROLE authenticated;
+SELECT public.register_or_transfer_session('f0000000-0000-4000-8000-000000000001','race-dev-1',NULL,false,'{}'::jsonb)->>'code';
+COMMIT;
+SQL
+cat <<'SQL' > "${RACE_SQL_2}"
+BEGIN;
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"d0000000-0000-4000-8000-000000000099","session_id":"f0000000-0000-4000-8000-000000000002"}', true);
+SET LOCAL ROLE authenticated;
+SELECT public.register_or_transfer_session('f0000000-0000-4000-8000-000000000002','race-dev-2',NULL,false,'{}'::jsonb)->>'code';
+COMMIT;
+SQL
+psql -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" -tA -v ON_ERROR_STOP=1 -f "${RACE_SQL_1}" > "${RACE_OUT_1}" 2>&1 &
+PID1=$!
+psql -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" -tA -v ON_ERROR_STOP=1 -f "${RACE_SQL_2}" > "${RACE_OUT_2}" 2>&1 &
+PID2=$!
+wait "${PID1}" "${PID2}"
+R1="$(grep -E 'SESSION_' "${RACE_OUT_1}" | tail -n1 | tr -d '[:space:]')"
+R2="$(grep -E 'SESSION_' "${RACE_OUT_2}" | tail -n1 | tr -d '[:space:]')"
+rm -f "${RACE_SQL_1}" "${RACE_SQL_2}" "${RACE_OUT_1}" "${RACE_OUT_2}"
+echo "Concurrent race results: R1=${R1} R2=${R2}" | tee -a "${OUT_LOG}"
+if { [ "${R1}" = "SESSION_GRANTED" ] && [ "${R2}" = "SESSION_ALREADY_ACTIVE" ]; } || { [ "${R2}" = "SESSION_GRANTED" ] && [ "${R1}" = "SESSION_ALREADY_ACTIVE" ]; }; then
+  echo "PASS: Race serialized cleanly (strictly 1 SESSION_GRANTED + 1 SESSION_ALREADY_ACTIVE)." | tee -a "${OUT_LOG}"
+else
+  echo "FAIL: Unexpected concurrent race results: R1=${R1} R2=${R2}" | tee -a "${OUT_LOG}"
+  exit 1
+fi
+
+log_step "16. Session Guard non-destructive rollback verification & clean re-apply"
+run_psql -f "${ROLLBACK_SG}"
+run_psql -v sg_phase=verify_rollback -f "${HARNESS_SG}"
+run_psql -f "${MIG_SG}"
+
+log_step "ALL AA-3D-EXP-001 + SESSION GUARD PG${PG_VERSION_TAG} CHECKS PASSED"

@@ -4,7 +4,7 @@ import AppLayout from "./components/Layout/AppLayout";
 import Modal from "./components/Modal/Modal";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import { A26Button, A26Card, A26ErrorState, A26LoadingState, A26Surface } from "./components/aeternum-26";
-import { getCurrentUser, logoutUser, restoreAuthSession } from "./services/auth/authService";
+import { clearLocalBlockedSession, getCurrentUser, logoutUser, restoreAuthSession } from "./services/auth/authService";
 import { isAdminPath, isAcademicTutorAuthorizedRoute, isPrivatePath } from "./utils/accessControl";
 import Home from "./pages/home/Home";
 import Login from "./pages/login/Login";
@@ -35,6 +35,7 @@ import { AtlasAITutorSessionProvider } from "./context/AtlasAITutorSessionContex
 import { AuthProvider } from "./context/AuthContext";
 import { InstitutionalNotificationProvider } from "./context/InstitutionalNotificationContext";
 import { SessionGuardProvider } from "./context/SessionGuardContext";
+import { sessionGuardService } from "./services/session/sessionGuardService";
 import { A26SessionDisplacedModal } from "./components/aeternum-26";
 import { useAccountLearningSession } from "./hooks/useAccountLearningSession";
 
@@ -149,6 +150,13 @@ export default function App() {
     navigate("/");
   }
 
+  async function handleLocalSessionDismiss() {
+    authEpochRef.current += 1;
+    await clearLocalBlockedSession();
+    setUser(null);
+    navigate("/login");
+  }
+
   function showInstitutionalModal() {
     setModal({
       title: t("errors.moduleTitle"),
@@ -172,7 +180,7 @@ export default function App() {
     }
 
     if (path === "/") return <Home navigate={navigate} />;
-    if (path === "/login") return <Login navigate={navigate} onAuth={handleAuth} />;
+    if (path === "/login") return <Login navigate={navigate} onAuth={handleAuth} user={user} authReady={authReady} />;
     if (path === "/register") return <Register navigate={navigate} onAuth={handleAuth} />;
     if (path === "/programa-beta" || path === "/beta") return <BetaRegistrationPage navigate={navigate} />;
 
@@ -244,7 +252,7 @@ export default function App() {
   const tutorSessionIdentity = user?.id || user?.email || "anonymous";
 
   return (
-    <SessionGuardProvider onLogout={handleLogout}>
+    <SessionGuardProvider onLogout={handleLocalSessionDismiss}>
       <AuthProvider user={user} authReady={authReady}>
         <InstitutionalNotificationProvider user={user}>
           <AtlasAITutorSessionProvider key={tutorSessionIdentity} user={user}>
@@ -254,8 +262,8 @@ export default function App() {
                 <AtlasAITutor path={path} user={user} authReady={authReady} />
               ) : null}
               <A26SessionDisplacedModal
-                onReauthenticate={() => { handleLogout(); navigate("/login"); }}
-                onLogout={handleLogout}
+                onReauthenticate={handleLocalSessionDismiss}
+                onLogout={handleLocalSessionDismiss}
                 onRetry={async () => {
                   const res = await sessionGuardService.retryValidation();
                   if (res?.allowed) {

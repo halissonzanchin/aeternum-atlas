@@ -53,6 +53,14 @@ CREATE TABLE IF NOT EXISTS auth.users (
   email text UNIQUE NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS auth.sessions (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  not_after timestamptz NULL
+);
+
 CREATE OR REPLACE FUNCTION auth.jwt()
 RETURNS jsonb
 LANGUAGE sql
@@ -421,6 +429,15 @@ INSERT INTO public.users (id, institution_id, name, email, role, status, session
   ('a0000000-0000-4000-8000-000000000006', NULL, 'No Inst User', 'no_inst@test.local', 'student', 'active', true),
   ('a0000000-0000-4000-8000-000000000007', '11111111-1111-1111-1111-111111111111', 'Revoked Student', 'revoked@test.local', 'student', 'active', true),
   ('a0000000-0000-4000-8000-000000000008', '11111111-1111-1111-1111-111111111111', 'Expired Student', 'expired61m@test.local', 'student', 'active', true);
+
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at, not_after) VALUES
+  ('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', now(), now(), NULL),
+  ('b0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', now(), now(), NULL),
+  ('b0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', now(), now(), NULL),
+  ('b0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000004', now(), now(), NULL),
+  ('b0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000005', now(), now(), NULL),
+  ('b0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000006', now(), now(), NULL),
+  ('b0000000-0000-4000-8000-000000000008', 'a0000000-0000-4000-8000-000000000008', now(), now(), NULL);
 
 INSERT INTO public.user_active_sessions (user_id, session_id, status, last_qualified_activity_at) VALUES
   ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'active', now()),

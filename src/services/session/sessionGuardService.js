@@ -505,8 +505,11 @@ class SessionGuardService {
 
   async revokeSession(reason = "user_logout") {
     this.stopMonitoring();
-    const sessionId = this.currentSessionId;
+    const previousStatus = this.status;
+    let sessionId = this.currentSessionId;
     const wasAuthorized = this.isAuthorizedSession;
+
+    // Reset local state immediately so UI never flashes stale auth while RPC completes
     this.currentSessionId = null;
     this.isAuthorizedSession = false;
     this.status = SESSION_GUARD_STATES.SESSION_RELEASED;
@@ -515,19 +518,56 @@ class SessionGuardService {
     this.isUnavailable = false;
     this.displacementDetails = null;
 
-    // CRITICAL: Only invoke server revoke RPC if this client actually holds an authorized active session!
-    // Refused second logins or unvalidated sessions must NEVER touch the server's active session!
-    if (wasAuthorized && sessionId) {
+    // CRITICAL: A refused secondary login (SESSION_ALREADY_ACTIVE) must NEVER call
+    // revoke_active_session on the server — the titular session stays protected.
+    if (previousStatus === SESSION_GUARD_STATES.SESSION_ALREADY_ACTIVE) {
+      this.notify(this.getState());
+      return { released: false, skipped: true, code: SESSION_GUARD_STATES.SESSION_ALREADY_ACTIVE };
+    }
+
+    // Recover session_id from the persisted local JWT if in-memory state was lost
+    // (e.g., page reload, reopened tab, or interrupted bootstrap before logout).
+    if (!sessionId) {
       try {
-        await supabase.rpc("revoke_active_session", {
-          p_session_id: sessionId,
-          p_reason: reason
-        });
+        const { data: sessionData } = await supabase.auth.getSession();
+        sessionId = extractSessionIdFromToken(sessionData?.session?.access_token);
       } catch (err) {
-        console.warn("[SessionGuard] Revocation error:", err);
+        console.warn("[SessionGuard] Could not inspect local session before revoke:", err);
       }
     }
+
+    let result = { released: false, skipped: !wasAuthorized && !sessionId, code: SESSION_GUARD_STATES.SESSION_RELEASED };
+
+    if (sessionId) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const { data, error } = await supabase.rpc("revoke_active_session", {
+            p_session_id: sessionId,
+            p_reason: reason
+          });
+          if (!error && data) {
+            result = {
+              released: Boolean(data.released),
+              code: data.code || data.status || SESSION_GUARD_STATES.SESSION_RELEASED,
+              data
+            };
+            break;
+          }
+          result = { released: false, code: SESSION_GUARD_STATES.SESSION_GUARD_UNAVAILABLE, error: error?.message };
+        } catch (err) {
+          result = { released: false, code: SESSION_GUARD_STATES.SESSION_GUARD_UNAVAILABLE, error: err?.message };
+        }
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      }
+      if (result.error) {
+        console.warn("[SessionGuard] Revocation error:", result.error);
+      }
+    }
+
     this.notify(this.getState());
+    return result;
   }
 
   async retryValidation() {
