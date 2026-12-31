@@ -4,6 +4,7 @@ import { getAnatomicalQuizForModel, gradeAnatomicalQuiz, recordAnatomicalQuizAtt
 import { listModelAnnotations } from '../../../services/modelAnnotationService';
 import { useLanguage } from '../../../context/LanguageContext';
 import { recordLearningEvent } from '../../../services/learningTelemetryService';
+import { hasTheoreticalQuizForModel } from '../../../services/theoreticalQuizService';
 
 export function useViewerQuiz(model, user, annotationsState, setToast, nativeMarkers = []) {
   const { t } = useLanguage();
@@ -27,6 +28,7 @@ export function useViewerQuiz(model, user, annotationsState, setToast, nativeMar
     }
     if (theoreticalOpenTrackedRef.current || !model?.id) return;
     theoreticalOpenTrackedRef.current = true;
+    if (!hasTheoreticalQuizForModel(model)) return;
     recordLearningEvent({
       user,
       modelId: model.id,

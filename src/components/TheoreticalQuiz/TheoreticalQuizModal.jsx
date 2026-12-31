@@ -245,7 +245,7 @@ export default function TheoreticalQuizModal({ open, model, user, onClose, onCom
   const modalReady = Boolean(state);
 
   const errorCards = useMemo(() => {
-    if (!result) return [];
+    if (!result || !quiz) return [];
     return extractTheoreticalErrorsToCards(quiz, answers, result, model);
   }, [quiz, answers, result, model]);
 
@@ -280,6 +280,12 @@ export default function TheoreticalQuizModal({ open, model, user, onClose, onCom
   useEffect(() => {
     if (!open) return;
 
+    if (!quiz) {
+      setState(null);
+      setTimeRemaining(0);
+      return;
+    }
+
     const saved = loadTheoreticalQuizProgress(model, user, quiz);
     const nextState = saved || createTheoreticalQuizState(quiz);
     setState(nextState);
@@ -288,12 +294,12 @@ export default function TheoreticalQuizModal({ open, model, user, onClose, onCom
   }, [model, open, quiz, user]);
 
   useEffect(() => {
-    if (!open || !state) return;
+    if (!open || !quiz || !state) return;
     saveTheoreticalQuizProgress(model, user, state);
-  }, [model, open, state, user]);
+  }, [model, open, quiz, state, user]);
 
   function finishQuiz(status = "completed") {
-    if (!state || state.result) return;
+    if (!quiz || !state || state.result) return;
 
     const nextResult = {
       ...gradeTheoreticalQuiz(quiz, state),
@@ -312,7 +318,7 @@ export default function TheoreticalQuizModal({ open, model, user, onClose, onCom
   }
 
   useEffect(() => {
-    if (!open || !state?.startedAt || state?.result) return undefined;
+    if (!open || !quiz || !state?.startedAt || state?.result) return undefined;
 
     function tick() {
       const elapsedSeconds = Math.floor((Date.now() - new Date(state.startedAt).getTime()) / 1000);
@@ -348,21 +354,73 @@ export default function TheoreticalQuizModal({ open, model, user, onClose, onCom
 
   if (!open) return null;
 
-  if (!state || !sections.length || !activeSection) {
+  if (!quiz || !state || !sections.length || !activeSection) {
+    const unavailableCopy = {
+      pt: {
+        eyebrow: "Simulado Teórico Indisponível",
+        title: "Banco teórico ainda não publicado para este modelo",
+        body: "Ainda não há conteúdo teórico cientificamente validado vinculado a esta estrutura anatômica. Por integridade acadêmica, não são exibidos questionários de outros modelos.",
+        hint: "O Simulado Anatômico prático permanece disponível para este modelo.",
+        back: "Voltar ao modelo",
+        closeAria: "Fechar aviso de simulado teórico indisponível"
+      },
+      es: {
+        eyebrow: "Simulado Teórico No Disponible",
+        title: "Banco teórico aún no publicado para este modelo",
+        body: "Todavía no existe contenido teórico científicamente validado vinculado a esta estructura anatómica. Por integridad académica, no se muestran cuestionarios de otros modelos.",
+        hint: "El Simulado Anatómico práctico sigue disponible para este modelo.",
+        back: "Volver al modelo",
+        closeAria: "Cerrar aviso de simulado teórico no disponible"
+      },
+      en: {
+        eyebrow: "Theoretical Quiz Unavailable",
+        title: "Theoretical bank not yet published for this model",
+        body: "There is no scientifically validated theoretical exam bank linked to this anatomical structure yet. For academic integrity, exams from unrelated models are never shown.",
+        hint: "The practical Anatomical Quiz remains available for this model.",
+        back: "Back to model",
+        closeAria: "Close unavailable theoretical quiz notice"
+      },
+      de: {
+        eyebrow: "Theoretische Simulation Nicht Verfügbar",
+        title: "Theoretischer Fragenkatalog noch nicht veröffentlicht",
+        body: "Für diese anatomische Struktur ist noch kein wissenschaftlich validierter theoretischer Fragenkatalog verknüpft. Aus Gründen der akademischen Integrität werden keine Prüfungen anderer Modelle angezeigt.",
+        hint: "Die praktische anatomische Simulation bleibt für dieses Modell verfügbar.",
+        back: "Zurück zum Modell",
+        closeAria: "Hinweis zur nicht verfügbaren theoretischen Simulation schließen"
+      }
+    }[language] || {
+      eyebrow: "Simulado Teórico Indisponível",
+      title: "Banco teórico ainda não publicado para este modelo",
+      body: "Ainda não há conteúdo teórico cientificamente validado vinculado a esta estrutura anatômica. Por integridade acadêmica, não são exibidos questionários de outros modelos.",
+      hint: "O Simulado Anatômico prático permanece disponível para este modelo.",
+      back: "Voltar ao modelo",
+      closeAria: "Fechar aviso de simulado teórico indisponível"
+    };
+
     return (
-      <div className="theory-quiz-backdrop" role="dialog" aria-modal="true">
+      <div
+        className="theory-quiz-backdrop"
+        role="dialog"
+        aria-modal="true"
+        data-testid="theoretical-quiz-unavailable"
+        data-model-slug={model?.slug || ""}
+      >
         <section className="theory-quiz-shell">
           <div className="theory-quiz-commandbar">
-            <div><p>Simulado Indisponível</p></div>
-            <button type="button" className="viewer-icon-button" onClick={onClose}>
+            <div><p>{unavailableCopy.eyebrow}</p></div>
+            <button type="button" className="viewer-icon-button" onClick={onClose} aria-label={unavailableCopy.closeAria}>
               <LineIcon name="close" />
             </button>
           </div>
-          <main className="theory-quiz-content grid place-items-center min-h-[400px]">
-            <div className="text-center">
-              <h2 className="text-2xl font-serif text-clinicalWhite mb-2">Simulado Teórico em Construção</h2>
-              <p className="text-textMuted">O questionário para este modelo ainda não está disponível.</p>
-              <button className="viewer-primary-button mt-6" onClick={onClose}>Voltar ao modelo</button>
+          <main className="theory-quiz-content grid place-items-center min-h-[400px] px-6">
+            <div className="text-center max-w-xl">
+              <p className="text-xs uppercase tracking-[0.2em] text-agedGold/80 mb-3">{model?.title || ""}</p>
+              <h2 className="text-2xl font-serif text-clinicalWhite mb-3">{unavailableCopy.title}</h2>
+              <p className="text-textMuted mb-3">{unavailableCopy.body}</p>
+              <p className="text-sm text-techTeal/90 mb-6">{unavailableCopy.hint}</p>
+              <button type="button" className="viewer-primary-button mt-2" onClick={onClose}>
+                {unavailableCopy.back}
+              </button>
             </div>
           </main>
         </section>
@@ -412,6 +470,7 @@ export default function TheoreticalQuizModal({ open, model, user, onClose, onCom
   }
 
   function restartQuiz() {
+    if (!quiz) return;
     clearTheoreticalQuizProgress(model, user);
     setState(createTheoreticalQuizState(quiz));
     setTimeRemaining(quiz.timeLimitSeconds);

@@ -1047,7 +1047,61 @@ const femaleFillQuestions = [
   ["female-fill-10", "Periné", "El periné participa en el soporte del piso ____.", "pélvico", ["pelvico"]]
 ].map(([id, topic, prompt, answer, acceptedAnswers]) => ({ id, topic, prompt, answer, acceptedAnswers }));
 
+const HEART_MODEL_IDENTIFIERS = new Set([
+  "abb93126-c9be-4938-8eca-161f56864781",
+  "coracao-humano-superficial",
+  "coracao-edicao-morgue",
+  "heart-morgue"
+]);
+
+const SAGITTAL_BRAIN_MODEL_IDENTIFIERS = new Set([
+  "035701b7-a49f-4f3f-a0fc-b335675745be",
+  "corte-sagital-cranio-humano-superficial",
+  "cranio-sagital"
+]);
+
+const FEMALE_REPRODUCTIVE_MODEL_IDENTIFIERS = new Set([
+  "d999c13c-94e1-4166-a24f-90012b275df3",
+  "corte-sagital-sistema-reprodutor-feminino",
+  "female-reproductive-sagittal"
+]);
+
+const NON_THEORETICAL_SKELETAL_TERMS = [
+  "esterno",
+  "esternon",
+  "sternum",
+  "brustbein",
+  "vertebra",
+  "l3",
+  "lombar",
+  "lumbar",
+  "lendenwirbel"
+];
+
+function hasWordTerm(searchable, term) {
+  if (!searchable || !term) return false;
+  if (term.length <= 2) {
+    return new RegExp(`(?:^|\\s)${term}(?:\\s|$)`).test(searchable);
+  }
+  return searchable.includes(term);
+}
+
+function isExcludedSkeletalModel(searchable = "") {
+  return NON_THEORETICAL_SKELETAL_TERMS.some(term => hasWordTerm(searchable, term));
+}
+
 function isSagittalBrainModel(model = {}) {
+  const id = String(model?.id || "").trim().toLowerCase();
+  const slug = String(model?.slug || "").trim().toLowerCase();
+  const key = String(model?.theoreticalQuizKey || "").trim().toLowerCase();
+  if (
+    SAGITTAL_BRAIN_MODEL_IDENTIFIERS.has(id) ||
+    SAGITTAL_BRAIN_MODEL_IDENTIFIERS.has(slug) ||
+    SAGITTAL_BRAIN_MODEL_IDENTIFIERS.has(key)
+  ) {
+    return true;
+  }
+
   const searchable = normalizeTheoreticalAnswer([
     model?.slug,
     model?.title,
@@ -1057,6 +1111,8 @@ function isSagittalBrainModel(model = {}) {
     model?.description
   ].filter(Boolean).join(" "));
 
+  if (isExcludedSkeletalModel(searchable)) return false;
+
   const hasSagittal = searchable.includes("corte sagital") || searchable.includes("sagital");
   const hasBrain = ["cranio", "craneo", "encefalo", "cerebro", "neuro", "cabeca", "cabeza"].some(term => searchable.includes(term));
   const isHeart = ["coracao", "corazon", "cardio", "heart"].some(term => searchable.includes(term));
@@ -1065,6 +1121,17 @@ function isSagittalBrainModel(model = {}) {
 }
 
 function isFemaleReproductiveModel(model = {}) {
+  const id = String(model?.id || "").trim().toLowerCase();
+  const slug = String(model?.slug || "").trim().toLowerCase();
+  const key = String(model?.theoreticalQuizKey || "").trim().toLowerCase();
+  if (
+    FEMALE_REPRODUCTIVE_MODEL_IDENTIFIERS.has(id) ||
+    FEMALE_REPRODUCTIVE_MODEL_IDENTIFIERS.has(slug) ||
+    FEMALE_REPRODUCTIVE_MODEL_IDENTIFIERS.has(key)
+  ) {
+    return true;
+  }
+
   const searchable = normalizeTheoreticalAnswer([
     model?.theoreticalQuizKey,
     model?.slug,
@@ -1078,7 +1145,7 @@ function isFemaleReproductiveModel(model = {}) {
     ...(Array.isArray(model?.structures) ? model.structures : [])
   ].filter(Boolean).join(" "));
 
-  if (model?.theoreticalQuizKey === "female-reproductive-sagittal") return true;
+  if (isExcludedSkeletalModel(searchable)) return false;
   if (searchable.includes("female reproductive sagittal")) return true;
   if (searchable.includes("corte sagital sistema reprodutor")) return true;
   if (searchable.includes("corte sagital sistema reproductor")) return true;
@@ -1105,6 +1172,58 @@ function isFemaleReproductiveModel(model = {}) {
   return hasFemaleReproductiveTerms && !isBrain && !isHeart;
 }
 
+function isHeartModel(model = {}) {
+  const id = String(model?.id || "").trim().toLowerCase();
+  const slug = String(model?.slug || "").trim().toLowerCase();
+  const key = String(model?.theoreticalQuizKey || "").trim().toLowerCase();
+  if (
+    HEART_MODEL_IDENTIFIERS.has(id) ||
+    HEART_MODEL_IDENTIFIERS.has(slug) ||
+    HEART_MODEL_IDENTIFIERS.has(key)
+  ) {
+    return true;
+  }
+
+  const searchable = normalizeTheoreticalAnswer([
+    model?.theoreticalQuizKey,
+    model?.slug,
+    model?.title,
+    model?.name,
+    model?.anatomical_system,
+    model?.anatomical_region,
+    model?.description,
+    ...(Array.isArray(model?.tags) ? model.tags : []),
+    ...(Array.isArray(model?.keywords) ? model.keywords : [])
+  ].filter(Boolean).join(" "));
+
+  if (isExcludedSkeletalModel(searchable)) return false;
+
+  const hasHeartTerms = [
+    "coracao",
+    "corazon",
+    "heart",
+    "herz",
+    "cardiovascular",
+    "miocardio",
+    "cardiaco",
+    "cardiac"
+  ].some(term => searchable.includes(term));
+
+  const isBrain = ["cranio", "craneo", "encefalo", "cerebro", "neuro", "cabeca", "cabeza"].some(term => searchable.includes(term));
+  const isFemale = ["reprodutor feminino", "reproductor femenino", "pelve feminina", "pelvis femenina", "utero", "vagina"].some(term => searchable.includes(term));
+
+  return hasHeartTerms && !isBrain && !isFemale;
+}
+
+export function hasTheoreticalQuizForModel(model = {}) {
+  if (!model || typeof model !== "object") return false;
+  return Boolean(
+    isFemaleReproductiveModel(model) ||
+    isSagittalBrainModel(model) ||
+    isHeartModel(model)
+  );
+}
+
 export function normalizeTheoreticalAnswer(value) {
   return String(value || "")
     .normalize("NFD")
@@ -1116,9 +1235,16 @@ export function normalizeTheoreticalAnswer(value) {
 }
 
 export function getTheoreticalQuizForModel(model = {}, language = "pt") {
+  if (!model || typeof model !== "object") return null;
   const isPortuguese = language === "pt";
   const isFemaleQuiz = isFemaleReproductiveModel(model);
   const isBrainQuiz = !isFemaleQuiz && isSagittalBrainModel(model);
+  const isHeartQuiz = !isFemaleQuiz && !isBrainQuiz && isHeartModel(model);
+
+  if (!isFemaleQuiz && !isBrainQuiz && !isHeartQuiz) {
+    return null;
+  }
+
   const content = isFemaleQuiz
     ? {
         fallbackId: "female-reproductive-sagittal",
@@ -1189,6 +1315,7 @@ export function getTheoreticalQuizForModel(model = {}, language = "pt") {
 }
 
 export function createTheoreticalQuizState(quiz) {
+  if (!quiz) return null;
   return {
     quizId: quiz.id,
     startedAt: new Date().toISOString(),
@@ -1204,9 +1331,10 @@ function progressKey(model, user) {
 }
 
 export function loadTheoreticalQuizProgress(model, user, quiz) {
+  if (!quiz?.id) return null;
   const store = readStorage(STORAGE_KEY, {});
   const saved = store[progressKey(model, user)];
-  return saved?.quizId === quiz?.id ? saved : null;
+  return saved?.quizId === quiz.id ? saved : null;
 }
 
 export function saveTheoreticalQuizProgress(model, user, state) {
@@ -1234,6 +1362,7 @@ export function isFillCorrect(question, value) {
 }
 
 export function gradeTheoreticalQuiz(quiz, state) {
+  if (!quiz?.sections?.length) return null;
   const answers = state?.answers || {};
   const radarTopics = Array.isArray(quiz?.radarTopics) && quiz.radarTopics.length ? quiz.radarTopics : RADAR_TOPICS;
   const objectiveTotal =

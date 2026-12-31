@@ -16,6 +16,7 @@ import Card from "../../components/Card/Card";
 import { useLanguage } from "../../context/LanguageContext";
 import { trackEvent } from "../../services/analytics/analyticsService";
 import { shouldUseSketchfabEngine } from "../../services/viewerEngineService";
+import { hasTheoreticalQuizForModel } from "../../services/theoreticalQuizService";
 
 function TopViewerBar({ model, structure, navigate }) {
   const { t } = useLanguage();
@@ -185,7 +186,7 @@ function ViewerContent({ id, user, navigate, notify, onLogout }) {
           institutionId: user?.institutionId,
           role: user?.role,
           modelId: model.id,
-          eventType: "start_theoretical_quiz"
+          eventType: hasTheoreticalQuizForModel(model) ? "start_theoretical_quiz" : "theoretical_quiz_unavailable"
         });
       },
       "Voltar para biblioteca": () => navigate("/models"),
