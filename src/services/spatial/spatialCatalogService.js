@@ -142,7 +142,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
     shortTitle: "Coração Humano",
     canonicalEntity: "coração",
     homologatedStructures: [
-      "coração", "corazón", "heart", "miocárdio", "anatomia cardíaca", "morfologia cardíaca",
+      "coração", "corazón", "heart", "herz", "miocárdio", "anatomia cardíaca", "morfologia cardíaca",
       "vasos da base", "cardiovascular"
     ],
     anatomicalSystem: "Sistema Cardiovascular",
@@ -150,11 +150,11 @@ export const BASELINE_AUTHORIZED_CATALOG = [
     status: "published",
     isNavigable: true,
     viewerUrl: "/viewer/coracao-humano-superficial",
-    sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+    sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
     institutionAvailability: "global",
     institutionId: null,
     directKeywords: [
-      "coracao", "corazon", "heart", "miocardio", "anatomia cardiaca", "morfologia cardiaca",
+      "coracao", "corazon", "heart", "herz", "miocardio", "anatomia cardiaca", "morfologia cardiaca",
       "vasos da base", "cardiovascular"
     ],
     markers: [
@@ -162,7 +162,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "fa77dcae-d1eb-4f43-8a47-0bc809a03e94",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 0,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Artéria Interventricular Anterior",
         description: "Artéria Interventricular Anterior",
         synonyms: ["arteria interventricular anterior", "descendente anterior", "interventricular anterior"]
@@ -171,7 +171,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "55ddb548-74ad-4659-bbaa-f3e64373d35c",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 1,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Cono Arterioso (Cone Arterioso)",
         description: "Cono Arterioso",
         synonyms: ["cono arterioso", "cone arterioso"]
@@ -180,7 +180,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "7d43be1c-f2c7-47f8-b5b2-aec96a7d3071",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 2,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Tronco Pulmonar",
         description: "Tronco Pulmonar",
         synonyms: ["tronco pulmonar", "arteria pulmonar"]
@@ -189,7 +189,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "55472f6c-f2c8-40e4-9afb-b7a5f0338689",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 3,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Orejuela Derecha (Aurícula Direita)",
         description: "Orejuela Derecha",
         synonyms: ["orejuela derecha", "auricula direita", "auricula derecha"]
@@ -198,7 +198,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "c5cac140-8cf0-4e2d-8d8a-dcd554ac22ec",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 4,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Ventrículo Izquierdo (Ventrículo Esquerdo)",
         description: "Ventrículos Izquierdo",
         synonyms: ["ventriculo esquerdo", "ventriculos izquierdo", "ventriculo izquierdo"]
@@ -207,7 +207,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "78d9b71a-dfcd-44e4-870b-663cd98e415a",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 5,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Ventrículo Direito",
         description: "Ventrículo Derecho",
         synonyms: ["ventriculo direito", "ventriculo derecho"]
@@ -216,7 +216,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "ba817e32-d4f6-46e2-bfac-32feb51747ae",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 6,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Artéria Aorta Ascendente",
         description: "Artéria Aorta Ascendente",
         synonyms: ["aorta ascendente", "arteria aorta ascendente"]
@@ -225,7 +225,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "190d0ac2-23c4-4163-b04d-56c075f22dcd",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 7,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Tronco Braquiocefálico",
         description: "Tronco Braquiocefálico",
         synonyms: ["tronco braquiocefalico", "arteria braquiocefalica"]
@@ -234,7 +234,7 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "75ac17bc-81ac-456f-9392-d02ac2d71108",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 8,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Arco Aórtico",
         description: "Arco Aórtico",
         synonyms: ["arco aortico", "cajado da aorta"]
@@ -243,12 +243,101 @@ export const BASELINE_AUTHORIZED_CATALOG = [
         id: "fe7bc516-5bdd-41c2-993b-aa557c8df112",
         modelId: "abb93126-c9be-4938-8eca-161f56864781",
         annotationIndex: 9,
-        sketchfabUid: "fd61a9605f4148a9b5274463f7adbcb5",
+        sketchfabUid: "d527b406b0dc430e888d0d016c02528a",
         label: "Artéria Carótida Comum Esquerda",
         description: "Artéria Carótida Comum Izquierda",
         synonyms: ["carotida comum", "carotida comun", "carotida comum esquerda"]
       }
     ]
+  },
+  {
+    id: "f9b0b530-9f4e-4d5a-8a3b-1c8dbfa7ba88",
+    legacyIds: ["corte-sagital-sistema-reprodutor-feminino"],
+    slug: "corte-sagital-sistema-reprodutor-feminino",
+    aliases: ["corte-sagital-sistema-reprodutor-feminino"],
+    title: "Corte Sagital do Sistema Reprodutor Feminino — Modelo 3D",
+    shortTitle: "Sistema Reprodutor Feminino",
+    canonicalEntity: "sistema_reprodutor_feminino",
+    homologatedStructures: [
+      "sistema reprodutor feminino", "sistema reproductor femenino",
+      "female reproductive system", "weibliches fortpflanzungssystem",
+      "utero", "corte sagital feminino", "pelve feminina"
+    ],
+    anatomicalSystem: "Sistema Reprodutor Feminino",
+    anatomicalRegion: "Pelve e Períneo",
+    status: "published",
+    isNavigable: true,
+    viewerUrl: "/viewer/corte-sagital-sistema-reprodutor-feminino",
+    sketchfabUid: "1c8dbfa7ba8846afa3b4ef058df36753",
+    institutionAvailability: "global",
+    institutionId: "11111111-1111-1111-1111-111111111111",
+    directKeywords: [
+      "sistema reprodutor feminino", "sistema reproductor femenino",
+      "female reproductive system", "weibliches fortpflanzungssystem",
+      "corte sagital feminino", "utero", "pelve feminina"
+    ],
+    markers: []
+  },
+  {
+    id: "b2f053a9-4379-46fe-9b9a-caa142cb3ab7",
+    legacyIds: ["esterno-humano-3d"],
+    slug: "esterno-humano-3d",
+    aliases: ["esterno-humano-3d", "hueso-del-esternon"],
+    title: "Esterno — Modelo 3D",
+    shortTitle: "Esterno",
+    canonicalEntity: "esterno",
+    homologatedStructures: [
+      "esterno", "esternón", "esternon", "sternum", "brustbein",
+      "manúbrio esternal", "manubrio del esternón", "ângulo esternal",
+      "ângulo de louis", "ángulo de louis", "processo xifoide",
+      "apófisis xifoides", "xiphoid process", "schwertfortsatz",
+      "incisura jugular", "escotadura yugular", "jugular notch"
+    ],
+    anatomicalSystem: "Sistema esquelético",
+    anatomicalRegion: "Tórax",
+    status: "published",
+    isNavigable: true,
+    viewerUrl: "/viewer/esterno-humano-3d",
+    sketchfabUid: "b2f053a9437946fe9b9acaa142cb3ab7",
+    institutionAvailability: "global",
+    institutionId: "11111111-1111-1111-1111-111111111111",
+    directKeywords: [
+      "esterno", "esternon", "sternum", "brustbein",
+      "manubrio esternal", "manubrio del esternon", "manubrium sterni",
+      "angulo esternal", "angulo de louis", "sternal angle", "brustbeinwinkel",
+      "apofisis xifoides", "processo xifoide", "xiphoid process", "schwertfortsatz",
+      "escotadura yugular", "incisura jugular", "jugular notch"
+    ],
+    markers: []
+  },
+  {
+    id: "3e871209-1868-4489-99a6-3b288aa218b8",
+    legacyIds: ["vertebra-lombar-l3-3d"],
+    slug: "vertebra-lombar-l3-3d",
+    aliases: ["vertebra-lombar-l3-3d", "hueso-vertebra-lumbar-l3"],
+    title: "Terceira vértebra lombar (L3) — Modelo 3D",
+    shortTitle: "Vértebra Lombar L3",
+    canonicalEntity: "vertebra_lombar_l3",
+    homologatedStructures: [
+      "terceira vértebra lombar", "tercera vértebra lumbar",
+      "third lumbar vertebra", "dritter lendenwirbel",
+      "vertebra lumbalis iii", "vértebra lombar l3", "l3"
+    ],
+    anatomicalSystem: "Sistema esquelético",
+    anatomicalRegion: "Coluna vertebral lombar",
+    status: "published",
+    isNavigable: true,
+    viewerUrl: "/viewer/vertebra-lombar-l3-3d",
+    sketchfabUid: "3e8712091868448999a63b288aa218b8",
+    institutionAvailability: "global",
+    institutionId: "11111111-1111-1111-1111-111111111111",
+    directKeywords: [
+      "vertebra lombar l3", "vertebra lumbar l3", "lumbar vertebra l3",
+      "terceira vertebra lombar", "tercera vertebra lumbar",
+      "third lumbar vertebra", "dritter lendenwirbel",
+      "vertebra lumbalis iii", "lendenwirbel l3", "l3"
+    ],
+    markers: []
   }
 ];
 
@@ -470,6 +559,55 @@ export function getSpatialCatalogState() {
  * Resolve duplicações lógicas entre 'atlas_models' e 'models_3d' pelo slug validado.
  * Prioriza atlas_models como fonte autoritativa, preservando UUIDs e permissões.
  */
+function inferCanonicalEntity(row = {}) {
+  if (row.canonical_entity) return row.canonical_entity;
+  const title = normalizeText(row.title || "");
+  const slug = normalizeText(row.slug || "");
+  if (title.includes("cranio") || slug.includes("cranio")) return "crânio";
+  if (title.includes("coracao") || slug.includes("coracao")) return "coração";
+  if (title.includes("reprodutor feminino") || slug.includes("reprodutor-feminino")) return "sistema_reprodutor_feminino";
+  if (slug.includes("esterno") || title.includes("esterno") || title.includes("esternon") || title.includes("sternum") || title.includes("brustbein")) {
+    return "esterno";
+  }
+  if (
+    slug.includes("vertebra-lombar-l3") ||
+    slug.includes("vertebra-lumbar-l3") ||
+    ((title.includes("l3") || title.includes("lumbalis iii")) &&
+      (title.includes("vertebra") || title.includes("lendenwirbel")))
+  ) {
+    return "vertebra_lombar_l3";
+  }
+  return null;
+}
+
+function getDirectKeywordsForEntity(canonicalEntity) {
+  switch (canonicalEntity) {
+    case "esterno":
+      return [
+        "esterno", "esternon", "sternum", "brustbein",
+        "manubrio esternal", "manubrio del esternon", "manubrium sterni",
+        "angulo esternal", "angulo de louis", "sternal angle", "brustbeinwinkel",
+        "apofisis xifoides", "processo xifoide", "xiphoid process", "schwertfortsatz",
+        "escotadura yugular", "incisura jugular", "jugular notch"
+      ];
+    case "vertebra_lombar_l3":
+      return [
+        "vertebra lombar l3", "vertebra lumbar l3", "lumbar vertebra l3",
+        "terceira vertebra lombar", "tercera vertebra lumbar",
+        "third lumbar vertebra", "dritter lendenwirbel",
+        "vertebra lumbalis iii", "lendenwirbel l3", "l3"
+      ];
+    case "sistema_reprodutor_feminino":
+      return [
+        "sistema reprodutor feminino", "sistema reproductor femenino",
+        "female reproductive system", "weibliches fortpflanzungssystem",
+        "corte sagital feminino", "utero", "pelve feminina"
+      ];
+    default:
+      return undefined;
+  }
+}
+
 export function deduplicateCatalogModels(rawAtlas = [], rawLegacy = []) {
   const modelsBySlug = new Map();
 
@@ -477,6 +615,7 @@ export function deduplicateCatalogModels(rawAtlas = [], rawLegacy = []) {
   rawAtlas.forEach(row => {
     if (!row.slug) return;
     const normSlug = normalizeText(row.slug);
+    const canonicalEntity = inferCanonicalEntity(row);
     modelsBySlug.set(normSlug, {
       id: row.id,
       legacyIds: [row.id],
@@ -484,11 +623,8 @@ export function deduplicateCatalogModels(rawAtlas = [], rawLegacy = []) {
       title: row.title,
       shortTitle: row.title,
       status: row.status,
-      canonicalEntity: row.canonical_entity || (
-        row.title?.toLowerCase().includes("crânio") || row.title?.toLowerCase().includes("cranio")
-          ? "crânio"
-          : (row.title?.toLowerCase().includes("coração") || row.title?.toLowerCase().includes("coracao") ? "coração" : null)
-      ),
+      canonicalEntity,
+      directKeywords: getDirectKeywordsForEntity(canonicalEntity),
       anatomicalSystem: row.anatomical_system,
       anatomicalRegion: row.anatomical_region,
       institutionId: row.institution_id || null,
@@ -523,7 +659,7 @@ export function deduplicateCatalogModels(rawAtlas = [], rawLegacy = []) {
         existing.sketchfabUid = row.sketchfab_url.match(/([a-f0-9]{32})/i)?.[1] || null;
       }
     } else {
-      // Existe apenas na tabela legada: registra como modelo autoritativo
+      const canonicalEntity = inferCanonicalEntity(row);
       modelsBySlug.set(normSlug, {
         id: row.id,
         legacyIds: [row.id],
@@ -531,11 +667,8 @@ export function deduplicateCatalogModels(rawAtlas = [], rawLegacy = []) {
         title: row.title,
         shortTitle: row.title,
         status: row.status,
-        canonicalEntity: row.canonical_entity || (
-          row.title?.toLowerCase().includes("crânio") || row.title?.toLowerCase().includes("cranio")
-            ? "crânio"
-            : (row.title?.toLowerCase().includes("coração") || row.title?.toLowerCase().includes("coracao") ? "coração" : null)
-        ),
+        canonicalEntity,
+        directKeywords: getDirectKeywordsForEntity(canonicalEntity),
         anatomicalSystem: row.anatomical_system,
         anatomicalRegion: row.anatomical_region,
         institutionId: row.institution_id || null,

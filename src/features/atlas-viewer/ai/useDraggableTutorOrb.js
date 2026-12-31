@@ -300,6 +300,7 @@ export default function useDraggableTutorOrb({
     position,
     viewport,
     isDragging,
+    setOrbPosition: updatePosition,
     consumeDragClick,
     dragHandlers: enabled ? {
       onPointerDown,

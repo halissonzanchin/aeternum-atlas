@@ -2,12 +2,14 @@ const TAXONOMY_KEYS = {
   levels: {
     "Básico": "basic",
     "Intermediário": "intermediate",
-    "Avançado": "advanced"
+    "Avançado": "advanced",
+    "Institucional": "institutional"
   },
   types: {
     "Sketchfab / Escaneamento Anatômico Real": "atlasNativeScan",
     "Escaneamento cadavérico": "cadavericScan",
     "Modelo didático": "didacticModel",
+    "MODELO 3D INTERATIVO": "interactive3dModel",
     "Radiologia": "radiology",
     "Vídeo": "video",
     "Video": "video",
@@ -30,7 +32,8 @@ const TAXONOMY_KEYS = {
     "Sistema tegumentário": "integumentary",
     "Cardiovascular": "cardiovascular",
     "Sistema cardiovascular": "cardiovascular",
-    "Sistema respiratório/Cardiovascular": "respiratoryCardiovascular"
+    "Sistema respiratório/Cardiovascular": "respiratoryCardiovascular",
+    "Sistema Reprodutor Feminino": "femaleReproductive"
   },
   regions: {
     "Cabeça e pescoço": "headAndNeck",
@@ -38,13 +41,17 @@ const TAXONOMY_KEYS = {
     "Viscerocrânio": "viscerocranium",
     "Tórax": "thorax",
     "Abdome": "abdomen",
-    "Sistema cardiovascular": "cardiovascular"
+    "Sistema cardiovascular": "cardiovascular",
+    "Coluna vertebral lombar": "lumbarSpine",
+    "Pelve e Períneo": "pelvisAndPerineum"
   },
   categories: {
     "Cabeça e pescoço": "headAndNeck",
     "Tórax": "thorax",
     "Abdome": "abdomen",
-    "Sistema cardiovascular": "cardiovascular"
+    "Sistema cardiovascular": "cardiovascular",
+    "Osteologia": "osteology",
+    "Sistema Reprodutor Feminino": "femaleReproductive"
   },
   structures: {
     "Mandíbula": "mandible",
@@ -65,6 +72,8 @@ const TAXONOMY_KEYS = {
     "Veias cardíacas": "cardiacVeins",
     "Costelas": "ribs",
     "Esterno": "sternum",
+    "Terceira vértebra lombar (L3)": "lumbarVertebraL3",
+    "Vértebra lombar L3": "lumbarVertebraL3",
     "Pleura": "pleura",
     "Pulmões": "lungs",
     "Mediastino": "mediastinum",

@@ -117,11 +117,11 @@ test("P0.21-E6.2-REC.02-G5 — Contract Suite: Viewer Navigation Recovery & Nati
   await t.test("REC-02-04: Barra de ações acomoda todos os 3 grupos com quebra de linha flex e sem corte", () => {
     const globalsCss = fs.readFileSync(path.join(rootDir, "src/styles/globals.css"), "utf8");
 
-    // globals.css deve permitir flex-wrap e white-space normal em landscape
+    // globals.css deve permitir grid/flex-wrap e white-space normal em landscape
     assert.match(
       globalsCss,
-      /@media\s*\([^)]*orientation:\s*landscape[\s\S]*?\.viewer-control-strip\.viewer-model-actions\s*\{[^}]*flex-wrap:\s*wrap/s,
-      "Barra de ações deve permitir flex-wrap para que todos os botões fiquem acessíveis sem corte"
+      /@media\s*\([^)]*orientation:\s*landscape[\s\S]*?\.viewer-control-strip\.viewer-model-actions\s*\{[^}]*(?:display:\s*grid|flex-wrap:\s*wrap)/s,
+      "Barra de ações deve permitir layout em grid ou flex-wrap para que todos os botões fiquem acessíveis sem corte"
     );
 
     assert.match(

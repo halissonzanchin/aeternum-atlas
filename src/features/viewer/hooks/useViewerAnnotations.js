@@ -38,7 +38,9 @@ export function useViewerAnnotations(model) {
     });
 
     const unsubSelect = sketchfabBridge.subscribeToAnnotationSelect((idx) => {
-      setActiveAnnotationIndex(idx);
+      if (Number.isInteger(idx) && idx >= 0) {
+        setActiveAnnotationIndex(idx);
+      }
     });
 
     return () => {

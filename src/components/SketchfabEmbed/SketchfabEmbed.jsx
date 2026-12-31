@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./SketchfabEmbed.css";
 
-const HEART_EMBED_URL = "https://sketchfab.com/models/fd61a9605f4148a9b5274463f7adbcb5/embed";
+const HEART_EMBED_URL = "https://sketchfab.com/models/d527b406b0dc430e888d0d016c02528a/embed";
 
 export default function SketchfabEmbed({ title, embedUrl, modelUrl }) {
   const [showFallback, setShowFallback] = useState(false);

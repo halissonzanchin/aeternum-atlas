@@ -139,7 +139,7 @@ test("logout encerra e sincroniza a sessão antes de invalidar o JWT", () => {
   assert.match(telemetrySource, /Promise\.allSettled\(trackers\.map\(tracker => tracker\.waitForRemote\(\)\)\)/);
   assert.match(
     authSource,
-    /export async function logoutUser[\s\S]*await finalizeTrackedLearningSessionsForUser\(user\.id, "logout"\)[\s\S]*clearAuthProfile\(\)[\s\S]*await supabase\.auth\.signOut\(\)/
+    /export async function logoutUser[\s\S]*await finalizeTrackedLearningSessionsForUser\(user\.id, "logout"\)[\s\S]*clearAuthProfile\(\)[\s\S]*await supabase\.auth\.signOut\(\{\s*scope:\s*"local"\s*\}\)/
   );
 });
 

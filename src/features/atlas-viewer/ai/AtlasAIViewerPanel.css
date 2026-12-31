@@ -31,6 +31,39 @@
   box-shadow: none;
 }
 
+.viewer-control-strip .atlas-viewer-ai-orb-control.is-docked,
+.atlas-viewer-ai-orb-control.is-docked {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: 2;
+  display: grid;
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  min-height: 58px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.viewer-control-strip .atlas-viewer-ai-orb-control.is-docked:hover,
+.viewer-control-strip .atlas-viewer-ai-orb-control.is-docked:active {
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+
+.viewer-control-strip .atlas-viewer-ai-orb-control.is-docked:focus-visible,
+.atlas-viewer-ai-orb-control.is-docked:focus-visible {
+  outline: 2px solid rgba(92, 232, 223, 0.72);
+  outline-offset: 4px;
+}
+
 .atlas-viewer-ai-orb-control.is-dragging {
   cursor: grabbing;
   scale: 0.98;
@@ -203,6 +236,17 @@
     height: 60px;
     padding: 2px;
     border-radius: 21px;
+  }
+
+  .viewer-control-strip .atlas-viewer-ai-orb-control.is-docked,
+  .atlas-viewer-ai-orb-control.is-docked {
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
   }
 
   .atlas-viewer-ai-panel {
